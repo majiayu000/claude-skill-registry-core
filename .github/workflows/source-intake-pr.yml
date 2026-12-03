@@ -1,0 +1,85 @@
+name: Source Intake PR
+
+# Opens (or refreshes) a pull request that appends a source-intake issue's
+# skills to sources/community.json, pinned to the source's current commit.
+# The issue text is untrusted: it is read only by scripts/intake_from_issue.py
+# through the API and never interpolated into a shell command.
+
+on:
+  issues:
+    types: [opened, edited, labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Intake issue number
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: source-intake-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: true
+
+jobs:
+  intake:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.state == 'open' &&
+       contains(github.event.issue.labels.*.name, 'source-intake'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pyyaml jsonschema
+
+      - name: Build rows from the issue
+        id: rows
+        run: |
+          set +e
+          python scripts/intake_from_issue.py --repo "$GITHUB_REPOSITORY" --issue "$ISSUE" --body-out "$RUNNER_TEMP/pr.md" > "$RUNNER_TEMP/log.txt" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/log.txt"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" = 0 ] || [ "$rc" = 3 ]
+
+      - name: Validate and open the pull request
+        if: steps.rows.outputs.rc == '0'
+        run: |
+          python scripts/validate_sources.py --sources-dir sources
+          branch="intake/issue-$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git add sources/community.json
+          git commit -s -m "chore(sources): intake skills from #$ISSUE"
+          python scripts/check_community_intake_diff.py --base-ref origin/main --head-ref HEAD --path sources/community.json
+          git push --force origin "$branch"
+          title="chore(sources): intake skills from #$ISSUE"
+          if pr=$(gh pr view "$branch" --json url,state -q 'select(.state=="OPEN").url' 2>/dev/null) && [ -n "$pr" ]; then
+            gh pr edit "$branch" --body-file "$RUNNER_TEMP/pr.md"
+          else
+            pr=$(gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/pr.md")
+            gh issue comment "$ISSUE" --body "Intake PR opened for maintainer review: $pr"
+          fi
+
+      - name: Report a submission that could not be parsed
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE" --body "The automated intake could not build a source row from this issue. A maintainer will review it by hand. Run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
