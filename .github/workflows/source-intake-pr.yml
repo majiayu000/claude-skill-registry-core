@@ -79,7 +79,7 @@ jobs:
             gh issue comment "$ISSUE" --body "Intake PR opened for maintainer review: $pr"
           fi
 
-      - name: Report a submission that could not be parsed
+      - name: Report a failed intake run
         if: failure()
         run: |
-          gh issue comment "$ISSUE" --body "The automated intake could not build a source row from this issue. A maintainer will review it by hand. Run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          gh issue comment "$ISSUE" --body "The automated intake did not finish for this issue, so a maintainer will review it by hand. Run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
