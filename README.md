@@ -107,7 +107,7 @@ npx skills add https://github.com/anthropics/skills/tree/main/skills/docx -g -a 
 ```
 
 The earlier `sk` CLI ([claude-skill-manager](https://github.com/majiayu000/claude-skill-manager))
-is no longer developed.
+is archived. Use the Skills CLI above instead.
 
 ### For skill authors
 
@@ -425,7 +425,6 @@ See `docs/FAST_CLONE.md` for more options (existing clones, getting full checkou
 
 | Project | Description |
 |---------|-------------|
-| [claude-skill-manager](https://github.com/majiayu000/claude-skill-manager) | Earlier `sk` install CLI (no longer developed) |
 | [anthropics/skills](https://github.com/anthropics/skills) | Official Anthropic skills |
 | [SkillsMP](https://skillsmp.com) | Web-based skill marketplace |
 | [awesome-claude-skills](https://github.com/travisvn/awesome-claude-skills) | Curated skill list |
