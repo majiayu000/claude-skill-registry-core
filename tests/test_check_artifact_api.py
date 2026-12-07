@@ -613,3 +613,43 @@ def test_validator_rejects_invalid_or_future_registry_shard_timestamp(tmp_path, 
     report = check_artifact_api.validate_artifact_api(tmp_path, docs)
 
     assert "payload_identity_mismatch" in _codes(report)
+
+
+def _rewrite_category_part(docs: Path, mutate) -> None:
+    manifest_path = docs / "categories" / "development" / "manifest.json"
+    manifest = _read(manifest_path)
+    entry = manifest["parts"][0]
+    plain_path = docs / entry["path"]
+    gzip_path = docs / entry["gzip_path"]
+    payload = _read(plain_path)
+    mutate(payload)
+    rebuild_registry.safe_write_json(plain_path, payload)
+    rebuild_registry.safe_write_gzip_json(gzip_path, payload)
+    entry["bytes"] = plain_path.stat().st_size
+    entry["gzip_bytes"] = gzip_path.stat().st_size
+    entry["sha256"] = rebuild_registry.file_sha256(plain_path)
+    rebuild_registry.safe_write_json(manifest_path, manifest)
+
+
+def test_validator_accepts_carried_forward_category_part_timestamp(tmp_path):
+    docs = build_generated_fixture(tmp_path)
+    _rewrite_category_part(
+        docs, lambda payload: payload.__setitem__("updated_at", "2026-07-10T23:59:59.5Z")
+    )
+
+    report = check_artifact_api.validate_artifact_api(tmp_path, docs)
+
+    assert report.errors == []
+
+
+@pytest.mark.parametrize(
+    "updated_at",
+    ["2999-01-01T00:00:00Z", "not-a-time", "2026-07-10T00:00:00", "", None],
+)
+def test_validator_rejects_invalid_or_future_category_part_timestamp(tmp_path, updated_at):
+    docs = build_generated_fixture(tmp_path)
+    _rewrite_category_part(docs, lambda payload: payload.__setitem__("updated_at", updated_at))
+
+    report = check_artifact_api.validate_artifact_api(tmp_path, docs)
+
+    assert "payload_identity_mismatch" in _codes(report)

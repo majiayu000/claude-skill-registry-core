@@ -223,6 +223,11 @@ unchanged shard keeps its previous value, so it may be earlier than the manifest
 `generated_at` but never later. Consumers should use the manifest `generated_at`
 as the publish time.
 
+Category part `updated_at` follows the same rule: it is the time that part's
+content last changed. An unchanged part keeps its previous value, so it may be
+earlier than its category manifest `updated_at` but never later. Consumers should
+use the category manifest `updated_at` as the publish time.
+
 ## Same-set Count Groups
 
 Counts are compared only inside explicitly identical sets:

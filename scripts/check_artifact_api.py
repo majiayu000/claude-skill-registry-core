@@ -27,16 +27,21 @@ def parse_utc_timestamp(value: object) -> datetime | None:
     return parsed
 
 
-def registry_shard_timestamp_ok(shard_generated_at: object, manifest_generated_at: object) -> bool:
-    """Registry shards carry the time their content last changed.
+def content_timestamp_ok(content_at: object, publish_at: object) -> bool:
+    """Committed shards and parts carry the time their content last changed.
 
-    Unchanged shards keep their previous ``generated_at`` so publishes do not
-    rewrite them; the value must be a valid UTC timestamp no later than the
-    manifest's ``generated_at``.
+    Unchanged registry shards and category parts keep their previous timestamp
+    so publishes do not rewrite them (or their gzip twins); the value must be a
+    valid UTC timestamp no later than the manifest's publish timestamp.
     """
-    shard_time = parse_utc_timestamp(shard_generated_at)
-    manifest_time = parse_utc_timestamp(manifest_generated_at)
-    return shard_time is not None and manifest_time is not None and shard_time <= manifest_time
+    content_time = parse_utc_timestamp(content_at)
+    publish_time = parse_utc_timestamp(publish_at)
+    return content_time is not None and publish_time is not None and content_time <= publish_time
+
+
+def registry_shard_timestamp_ok(shard_generated_at: object, manifest_generated_at: object) -> bool:
+    """Registry shards carry the time their content last changed."""
+    return content_timestamp_ok(shard_generated_at, manifest_generated_at)
 
 
 POINTER_REQUIRED = {
@@ -662,7 +667,7 @@ class ArtifactValidator:
                     or payload.get("part_count") != len(parts)
                     or payload.get("category") != manifest.get("category")
                     or payload.get("code") != manifest.get("code")
-                    or payload.get("updated_at") != manifest.get("updated_at")
+                    or not content_timestamp_ok(payload.get("updated_at"), manifest.get("updated_at"))
                 ):
                     self.error("payload_identity_mismatch", part_owner, "category part identity is invalid")
                 if not isinstance(skills, list):
