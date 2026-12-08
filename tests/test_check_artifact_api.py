@@ -653,3 +653,49 @@ def test_validator_rejects_invalid_or_future_category_part_timestamp(tmp_path, u
     report = check_artifact_api.validate_artifact_api(tmp_path, docs)
 
     assert "payload_identity_mismatch" in _codes(report)
+
+
+GZIP_TWIN_FIELDS = {"gzip_path", "gzip_bytes", "largest_shard_gzip_bytes", "largest_part_gzip_bytes"}
+
+
+def _strip_gzip_fields(value):
+    if isinstance(value, dict):
+        return {key: _strip_gzip_fields(item) for key, item in value.items() if key not in GZIP_TWIN_FIELDS}
+    if isinstance(value, list):
+        return [_strip_gzip_fields(item) for item in value]
+    return value
+
+
+def _drop_gzip_twins(root: Path) -> None:
+    for path in sorted(root.rglob("*.json")):
+        payload = _read(path)
+        stripped = _strip_gzip_fields(payload)
+        if stripped != payload:
+            rebuild_registry.safe_write_json(path, stripped)
+    for path in sorted(root.rglob("*.json.gz")):
+        path.unlink()
+
+
+def test_validator_accepts_artifacts_without_gzip_twins(tmp_path):
+    docs = build_generated_fixture(tmp_path)
+    _drop_gzip_twins(tmp_path)
+    assert not list(tmp_path.rglob("*.json.gz"))
+
+    report = check_artifact_api.validate_artifact_api(tmp_path, docs)
+
+    assert report.errors == []
+
+
+@pytest.mark.parametrize("kept", ["gzip_path", "gzip_bytes"])
+def test_validator_rejects_half_gzip_twin_reference(tmp_path, kept):
+    docs = build_generated_fixture(tmp_path)
+    dropped = ({"gzip_path", "gzip_bytes"} - {kept}).pop()
+    _rewrite(tmp_path / "registry-manifest.json", lambda value: value["shards"][0].pop(dropped))
+    _rewrite(
+        docs / "categories" / "development" / "manifest.json",
+        lambda value: value["parts"][0].pop(dropped),
+    )
+
+    report = check_artifact_api.validate_artifact_api(tmp_path, docs)
+
+    assert "invalid_entry_shape" in _codes(report)
