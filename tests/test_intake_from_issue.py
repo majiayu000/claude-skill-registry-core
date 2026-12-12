@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -108,5 +109,9 @@ def test_main_appends_new_rows_once(monkeypatch, tmp_path):
     assert intake.main() == 0
     skills = json.loads(community.read_text())["skills"]
     assert [s["name"] for s in skills] == ["old", "alpha", "b"]
-    assert "Closes #7" in body.read_text()
+    report = body.read_text()
+    assert not re.search(r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+#\d+\b", report)
+    assert "Keep #7 open after merge." in report
+    assert "Verify the archive and public catalog" in report
+    assert f"Pinned `owner/repo` at `{SHA}`" in report
     assert intake.main() == 3
