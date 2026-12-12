@@ -313,11 +313,15 @@ async function init() {
         populateCategoryFilter();
         populateLeaderboardCategoryFilter();
 
-        showFeatured();
-        const initialQuery = new URLSearchParams(globalThis.location?.search || '').get('q');
-        if (initialQuery) {
-            elements.searchInput.value = initialQuery;
-            search(initialQuery);
+        if (state.currentView === 'favorites') {
+            showFavorites();
+        } else {
+            showFeatured();
+            const initialQuery = new URLSearchParams(globalThis.location?.search || '').get('q');
+            if (initialQuery) {
+                elements.searchInput.value = initialQuery;
+                search(initialQuery);
+            }
         }
 
         elements.loading.classList.add('hidden');
@@ -440,6 +444,8 @@ async function activateFullSearch() {
             if (state.currentView === 'search') {
                 if (state.currentQuery) search(state.currentQuery);
                 else if (hasActiveFilters()) await searchWithFiltersOnly();
+            } else if (state.currentView === 'favorites') {
+                showFavorites();
             }
             return true;
         } catch (error) {
