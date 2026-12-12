@@ -368,6 +368,7 @@ function toggleFavorite(event, install) {
 
 // Show random skill
 function showRandomSkill() {
+    if (!state.index?.s?.length) return;
     const randomIndex = Math.floor(Math.random() * state.index.s.length);
     const skill = state.index.s[randomIndex];
 
