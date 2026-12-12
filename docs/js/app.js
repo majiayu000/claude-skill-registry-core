@@ -463,8 +463,15 @@ async function waitForSearchCompletion() {
     return completed !== false && !state.fullSearchError && state.currentView === 'search';
 }
 
-function switchView(view) {
+function setCurrentView(view) {
     state.currentView = view;
+    document.querySelectorAll('.featured-static').forEach(node => {
+        node.hidden = view === 'search';
+    });
+}
+
+function switchView(view) {
+    setCurrentView(view);
 
     document.querySelectorAll('.nav-tab').forEach(tab => {
         tab.classList.toggle('active', tab.dataset.view === view);
@@ -518,18 +525,20 @@ function search(query) {
 
     state.currentQuery = query.trim().toLowerCase();
     state.displayedCount = 0;
-    document.querySelectorAll('.featured-static').forEach((node) => {
-        node.hidden = Boolean(state.currentQuery);
-    });
 
     if (!state.currentQuery) {
+        if (hasActiveFilters()) {
+            runFilterSearch();
+            return;
+        }
+        state.results = [];
         switchView('featured');
         elements.resultCount.textContent = '';
         elements.searchTime.textContent = '';
         return;
     }
 
-    state.currentView = 'search';
+    setCurrentView('search');
     elements.featuredSection.classList.add('hidden');
     elements.leaderboardSection.classList.add('hidden');
     elements.statsSection.classList.add('hidden');
@@ -720,6 +729,8 @@ async function applyFiltersAndSearch() {
         search(state.currentQuery);
     } else if (hasActiveFilters()) {
         await searchWithFiltersOnly();
+    } else if (state.currentView === 'search') {
+        search('');
     }
 }
 
@@ -730,10 +741,12 @@ function hasActiveFilters() {
 
 async function searchWithFiltersOnly() {
     const startTime = performance.now();
-    state.currentView = 'search';
+    setCurrentView('search');
     state.displayedCount = 0;
 
     const baseSkills = await getFilterBaseSkills();
+    // The last filter may have been removed, or a later search or tab selected.
+    if (state.currentView !== 'search' || state.currentQuery) return;
     let results = baseSkills.map(item => ({ item, score: 0 }));
 
     results = applyAllFilters(results);

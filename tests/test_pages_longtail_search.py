@@ -141,6 +141,62 @@ function reset() {
     finish(full);
     await submitted;
     assert.strictEqual(vm.runInContext('state.results[0].item.n', context), 'falsify');
+
+    // Blank text with active filters is a search. Removing the last filter
+    // must restore Featured, without fetching shards or reviving stale cards.
+    reset();
+    const guides = element();
+    context.document.querySelectorAll = selector => selector === '.featured-static' ? [guides] : [];
+    const change = (id, value) => {
+        const target = node(id);
+        target.value = value;
+        target.listeners.change({ target });
+    };
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    const clear = () => node('clear-filters').listeners.click();
+    const assertFeatured = () => {
+        assert.strictEqual(vm.runInContext('state.currentView', context), 'featured');
+        assert.strictEqual(vm.runInContext('state.results.length', context), 0);
+        assert.strictEqual(node('result-count').textContent, '');
+        assert.strictEqual(node('search-time').textContent, '');
+        assert(node('search-results').classList.contains('hidden'));
+        assert(node('empty-state').classList.contains('hidden'));
+        assert(node('load-more').classList.contains('hidden'));
+        assert(!guides.hidden);
+    };
+    change('category-filter', 'dev');
+    await settle();
+    assert.strictEqual(node('result-count').textContent, '1 results in highlighted index');
+    clear();
+    await settle();
+    assertFeatured();
+    change('stars-filter', '1000+');
+    await settle();
+    assert(!node('empty-state').classList.contains('hidden'));
+    change('stars-filter', '');
+    await settle();
+    assertFeatured();
+    change('category-filter', 'dev');
+    context.search('highlighted');
+    context.search('  ');
+    await settle();
+    assert.strictEqual(vm.runInContext('state.currentView', context), 'search');
+    assert.strictEqual(vm.runInContext('state.currentCategory', context), 'dev');
+    assert.strictEqual(node('result-count').textContent, '1 results in highlighted index');
+    assert(!node('search-results').classList.contains('hidden'));
+    assert(guides.hidden);
+    change('category-filter', 'dev');
+    clear();
+    await settle();
+    assertFeatured();
+    change('category-filter', 'dev');
+    node('nav-tabs').listeners.click({ target: { closest: () => ({ dataset: { view: 'favorites' } }) } });
+    await settle();
+    clear();
+    assert.strictEqual(vm.runInContext('state.currentView', context), 'favorites');
+    assert(!node('favorites-section').classList.contains('hidden'));
+    assert(node('search-results').classList.contains('hidden'));
+    assert.strictEqual(loads, 0, 'filter transitions should stay on the highlighted index');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """], cwd=ROOT, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
