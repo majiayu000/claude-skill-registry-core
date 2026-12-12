@@ -217,7 +217,9 @@ def main() -> int:
         "descriptions come from the issue (multi-skill submissions add each SKILL.md's first sentence), "
         "and `tags` are left empty for the reviewer.\n\n"
         + "\n".join(f"- {n}" for n in notes)
-        + f"\n\n{listing}\n\nCloses #{args.issue}\n"
+        + f"\n\n{listing}\n\n"
+        + f"Keep #{args.issue} open after merge. Verify the archive and public catalog "
+        "against the reviewed commit before closing the issue.\n"
     )
     print("\n".join(notes))
     return 0
