@@ -24,4 +24,8 @@
 
 ## Linked Issues
 
-<!-- Link issues with Fixes/Closes only when this PR fully resolves them. -->
+<!--
+For skill intake, use Refs #NUMBER for each submission. Keep requests open
+until publication is verified; see CONTRIBUTING.md#linking-an-intake-issue.
+For other changes, use Fixes/Closes only when this PR fully resolves the issue.
+-->
