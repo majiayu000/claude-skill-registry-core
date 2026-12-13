@@ -26,8 +26,15 @@ async function showLeaderboard(categoryFilter = elements.leaderboardCategory.val
             // Reopening the tab must not download the same pending ranking twice.
             const pending = state.leaderboardLoads ??= new Map();
             if (!pending.has(categoryFilter)) {
-                pending.set(categoryFilter, loadCategoryLeaderboardSkills(categoryFilter)
-                    .finally(() => pending.delete(categoryFilter)));
+                const loadRanking = async () => {
+                    try {
+                        // Keep the shared request until the bounded loader settles.
+                        return await loadCategoryLeaderboardSkills(categoryFilter);
+                    } finally {
+                        pending.delete(categoryFilter);
+                    }
+                };
+                pending.set(categoryFilter, loadRanking());
             }
             skills = await pending.get(categoryFilter);
         } else {
