@@ -241,7 +241,7 @@
             <button class="nav-tab" data-view="leaderboard" type="button">
                 <span class="tab-label">Leaderboard</span>
             </button>
-            <button class="nav-tab" data-view="stats" type="button">
+            <button class="nav-tab" data-view="stats" type="button" id="stats-tab" disabled>
                 <span class="tab-label">Stats</span>
             </button>
             <button class="nav-tab" data-view="plugins" type="button">
@@ -298,7 +298,7 @@
                     </div>
                     <div class="stat-card">
                         <div class="stat-number" id="stat-repos">0</div>
-                        <div class="stat-label">Repositories</div>
+                        <div class="stat-label" id="stat-repos-label">Repositories</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-number" id="stat-plugins">0</div>
@@ -315,7 +315,7 @@
                         <div id="category-chart" class="chart"></div>
                     </div>
                     <div class="chart-container">
-                        <h3>Top repositories</h3>
+                        <h3 id="repos-chart-title">Top repositories</h3>
                         <div id="repos-chart" class="chart"></div>
                     </div>
                 </div>

@@ -151,3 +151,93 @@ context.loadCommunityData = () => {};
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """], cwd=ROOT, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_stats_label_only_highlight_fallbacks_and_refresh_after_search_all():
+    result = subprocess.run(["node", "-e", r"""
+const fs = require('fs');
+const vm = require('vm');
+const assert = require('assert');
+const html = fs.readFileSync('docs/index.html', 'utf8');
+const nodes = new Map();
+function element() {
+    return {
+        value: '', listeners: {}, classList: { add() {}, remove() {}, toggle() {} },
+        addEventListener(key, listener) { this.listeners[key] = listener; },
+        setAttribute() {}, removeAttribute() {}, querySelector: element
+    };
+}
+function node(id) {
+    if (!nodes.has(id)) nodes.set(id, element());
+    return nodes.get(id);
+}
+const context = {
+    document: { getElementById: node, querySelector: element, querySelectorAll: () => [],
+        addEventListener() {}, documentElement: element() },
+    localStorage: { getItem: () => null }, Fuse: function () {}, URLSearchParams
+};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync('docs/js/app-render.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('docs/js/artifact-api.js', 'utf8'), context);
+const app = fs.readFileSync('docs/js/app.js', 'utf8');
+vm.runInContext(app.replace(/\ninit\(\);\s*$/, ''), context);
+const state = vm.runInContext('state', context);
+const open = view => node('nav-tabs').listeners.click({target: {closest: () => ({dataset: {view}})}});
+const highlights = [{ n: 'x', i: 'team/a/x' }, { n: 'y', i: 'team/a/y' }];
+const full = { isLite: false, t: 5, s: highlights.concat(['x', 'y', 'z'].map(n => ({ i: 'team/b/' + n }))) };
+const ranking = [{ repo: 'team/snapshot', count: 17 }];
+function check(count, countLabel, chartLabel, first) {
+    assert.strictEqual(node('stat-repos').textContent, count);
+    assert.strictEqual(node('stat-repos-label').textContent, countLabel);
+    assert.strictEqual(node('repos-chart-title').textContent, chartLabel);
+    assert.strictEqual(node('repos-chart').innerHTML.match(/title="([^"]+)"/)[1], first);
+}
+(async () => {
+    const payloads = {
+        'search-index-lite.json': { schema_version: 1, version: 'lite', updated_at: 'today',
+            total_count: 5, included_count: 2, raw_count: 5, limit: 2, dedupe_key: 'install|branch', skills: highlights },
+        'category-taxonomy.json': { schema_version: 1, taxonomy_schema_version: 2, updated_at: 'today',
+            default_category: 'other', default_code: 'oth', category_count: 1,
+            categories: [{ slug: 'other', code: 'oth', parent: '', display_name: 'Other' }] }
+    };
+    context.fetch = async url => {
+        if (url === 'stats.json') throw Error('offline');
+        return { ok: true, json: async () => payloads[url] || {} };
+    };
+    node('stats-tab').disabled = true;
+    await context.init();
+    open('stats');
+    check('1', 'Repositories in highlights', 'Top repositories in highlights', 'team/a');
+    assert(html.includes('id="stat-repos-label"') && html.includes('id="repos-chart-title"'));
+    assert(/<button[^>]*id="stats-tab"[^>]*disabled/.test(html));
+    assert.strictEqual(node('stats-tab').disabled, false);
+
+    state.stats = { unique_repo_count: 0 };
+    open('stats');
+    check('0', 'Repositories', 'Top repositories in highlights', 'team/a');
+    state.stats = { top_repositories: ranking };
+    open('stats');
+    check('1', 'Repositories in highlights', 'Top repositories', 'team/snapshot');
+    state.stats = { unique_repo_count: 7, top_repositories: ranking };
+    const count = context.countUniqueRepos;
+    context.countUniqueRepos = () => assert.fail('unnecessary repository scan');
+    open('stats');
+    check('7', 'Repositories', 'Top repositories', 'team/snapshot');
+    context.countUniqueRepos = count;
+
+    state.stats = {};
+    state.index.t = highlights.length;
+    open('stats');
+    check('1', 'Repositories', 'Top repositories', 'team/a');
+    state.index.t = full.t;
+    open('stats');
+    let finish;
+    context.loadFullSearchIndex = () => new Promise(resolve => { finish = resolve; });
+    const pending = node('search-all-btn').listeners.click();
+    check('1', 'Repositories in highlights', 'Top repositories in highlights', 'team/a');
+    finish(full);
+    assert.strictEqual(await pending, true);
+    check('2', 'Repositories', 'Top repositories', 'team/b');
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""], cwd=ROOT, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
