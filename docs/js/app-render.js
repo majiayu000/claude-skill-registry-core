@@ -455,6 +455,9 @@ function displayResults() {
     }
 }
 
+// A fresh view also distinguishes reopening the same skill from an earlier visit.
+let communityView = { rating: 0 };
+
 // Show skill detail modal with similar skills
 async function showSkillDetail(card) {
     const install = card.dataset.install;
@@ -493,6 +496,7 @@ async function showSkillDetail(card) {
         </div>
     ` : '';
 
+    communityView = { rating: 0 };
     elements.modalBody.innerHTML = `
         <div class="modal-header-row">
             <h2>
@@ -594,10 +598,12 @@ async function loadSkillSourceCopies(skill) {
 // Load community data (stats + comments)
 async function loadCommunityData(install) {
     if (!window.SkillsDB) return;
+    const view = communityView;
 
     try {
         // Load stats
         const stats = await window.SkillsDB.getSkillStats(install);
+        if (view !== communityView) return;
         const likeBtn = document.getElementById('like-btn');
         const likeCount = document.getElementById('like-count');
         const commentCountDisplay = document.getElementById('comment-count-display');
@@ -614,6 +620,7 @@ async function loadCommunityData(install) {
 
         // Load comments
         const comments = await window.SkillsDB.getComments(install);
+        if (view !== communityView) return;
         renderComments(comments);
 
     } catch (error) {
@@ -643,14 +650,11 @@ async function handleLike(event) {
     }
 }
 
-// Rating state
-let currentRating = 0;
-
 // Handle rating click
 document.addEventListener('click', (e) => {
     if (e.target.classList.contains('rating-star')) {
         const rating = parseInt(e.target.dataset.rating);
-        currentRating = rating;
+        communityView.rating = rating;
         updateRatingDisplay(rating);
     }
 });
@@ -665,6 +669,7 @@ function updateRatingDisplay(rating) {
 // Handle comment submission
 async function handleSubmitComment(event) {
     if (!window.SkillsDB) return;
+    const view = communityView;
     const install = event.currentTarget.getAttribute('data-install');
 
     const nicknameInput = document.getElementById('comment-nickname');
@@ -684,17 +689,19 @@ async function handleSubmitComment(event) {
     submitBtn.textContent = 'Posting...';
 
     try {
-        const result = await window.SkillsDB.addComment(install, content, nickname, currentRating || null);
+        const result = await window.SkillsDB.addComment(install, content, nickname, view.rating || null);
+        if (view !== communityView) return;
 
         if (result.success) {
             // Clear form
             contentInput.value = '';
             nicknameInput.value = '';
-            currentRating = 0;
+            view.rating = 0;
             updateRatingDisplay(0);
 
             // Reload comments
             const comments = await window.SkillsDB.getComments(install);
+            if (view !== communityView) return;
             renderComments(comments);
 
             // Update comment count
@@ -707,6 +714,7 @@ async function handleSubmitComment(event) {
             alert('Failed to post comment. Please try again.');
         }
     } catch (error) {
+        if (view !== communityView) return;
         console.error('Error posting comment:', error);
         alert('Failed to post comment. Please try again.');
     } finally {
