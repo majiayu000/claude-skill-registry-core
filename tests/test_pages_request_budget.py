@@ -242,6 +242,21 @@ responses.set('search-index-lite.json', {
   assert.strictEqual(delayedElements.leaderboardList.innerHTML, 'Fast category');
   assert.strictEqual(delayedElements.leaderboardStatus.textContent, currentStatus);
 
+  // Reopening the tab calls showLeaderboard() without a new change event.
+  delayedElements.leaderboardCategory = { value: 'dev' };
+  const selected = delayedRunner('dev');
+  const originalRelease = releaseSlow;
+  const reopened = delayedRunner();
+  assert.strictEqual(delayedElements.leaderboardList.innerHTML, '');
+  assert.strictEqual(releaseSlow, originalRelease, 'do not start a duplicate download');
+  releaseSlow([{ n: 'Selected category', r: 10, i: 'dev/skill', b: 'main' }]);
+  await Promise.all([selected, reopened]);
+  assert.strictEqual(delayedElements.leaderboardList.innerHTML, 'Selected category');
+  assert.match(delayedElements.leaderboardStatus.textContent, /category part/);
+  delayedElements.leaderboardCategory.value = '';
+  await delayedRunner();
+  assert.strictEqual(delayedElements.leaderboardList.innerHTML, 'Featured AFeatured B');
+
   responses.set('search-index.json', {
     schema_version: 1, total_count: 4, t: 4, v: 'full', deprecated_full_payload: true,
     message: 'Full search payload moved to shards', manifest: 'search-index-manifest.json',
