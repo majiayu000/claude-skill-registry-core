@@ -50,6 +50,28 @@ const CATEGORY_COLORS = {
     'oth': '#576574'
 };
 
+function readFavorites() {
+    let raw;
+    try {
+        raw = localStorage.getItem('skillFavorites');
+    } catch {
+        // A denied read is different from an empty list. Never replace an
+        // inaccessible collection with just this session's changes.
+        return null;
+    }
+
+    try {
+        const saved = JSON.parse(raw || '[]');
+        if (Array.isArray(saved)) {
+            return [...new Set(saved.filter(id => typeof id === 'string' && id.trim()))];
+        }
+    } catch {
+        // Ignore malformed JSON without writing anything back at startup.
+    }
+    return [];
+}
+
+const initialFavorites = readFavorites();
 let state = {
     index: null,
     fullIndex: null,
@@ -72,7 +94,8 @@ let state = {
     currentTagFilters: [],
     categoryCache: {},
     taxonomy: null,
-    favorites: JSON.parse(localStorage.getItem('skillFavorites') || '[]'),
+    favorites: initialFavorites ?? [],
+    favoritesSessionOnly: initialFavorites === null,
     theme: globalThis.document?.documentElement?.getAttribute?.('data-theme') === 'dark' ? 'dark' : 'light',
     isLoading: true
 };
