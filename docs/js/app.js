@@ -322,6 +322,9 @@ async function init() {
 
         elements.loading.classList.add('hidden');
         state.isLoading = false;
+        document.querySelectorAll('#quick-tags button[data-query]').forEach(tag => {
+            tag.disabled = false;
+        });
 
     } catch (error) {
         console.error('Failed to load index:', error);
