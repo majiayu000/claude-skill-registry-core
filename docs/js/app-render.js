@@ -608,19 +608,22 @@ async function loadCommunityData(install) {
         const likeCount = document.getElementById('like-count');
         const commentCountDisplay = document.getElementById('comment-count-display');
 
-        if (likeBtn && likeCount) {
+        if (likeBtn && likeCount && !view.likeUpdated) {
             likeCount.textContent = stats.likes_count || 0;
             if (stats.liked) {
                 likeBtn.classList.add('liked');
             }
         }
+        // A successful post owns both the count and the comment list from now on.
+        if (view.commentsUpdated) return;
+        view.commentCount = Number(stats.comments_count || 0);
         if (commentCountDisplay) {
-            commentCountDisplay.textContent = `${stats.comments_count || 0} comments`;
+            commentCountDisplay.textContent = `${view.commentCount} comments`;
         }
 
         // Load comments
         const comments = await window.SkillsDB.getComments(install);
-        if (view !== communityView) return;
+        if (view !== communityView || view.commentsUpdated) return;
         renderComments(comments);
 
     } catch (error) {
@@ -631,6 +634,7 @@ async function loadCommunityData(install) {
 // Handle like button click
 async function handleLike(event) {
     if (!window.SkillsDB) return;
+    const view = communityView;
     const install = event.currentTarget.getAttribute('data-install');
 
     const likeBtn = document.getElementById('like-btn');
@@ -644,7 +648,8 @@ async function handleLike(event) {
 
     // API call
     const result = await window.SkillsDB.toggleLike(install);
-    if (result) {
+    if (result && view === communityView) {
+        view.likeUpdated = true;
         likeCount.textContent = result.count;
         likeBtn.classList.toggle('liked', result.liked);
     }
@@ -676,39 +681,49 @@ async function handleSubmitComment(event) {
     const contentInput = document.getElementById('comment-content');
     const submitBtn = document.querySelector('.submit-comment-btn');
 
-    const content = contentInput.value.trim();
+    const draft = { content: contentInput.value, nickname: nicknameInput.value, rating: view.rating };
+    const content = draft.content.trim();
     if (!content) {
         alert('Please enter a comment');
         return;
     }
 
-    const nickname = nicknameInput.value.trim() || 'Anonymous';
+    const nickname = draft.nickname.trim() || 'Anonymous';
 
     // Disable button
     submitBtn.disabled = true;
     submitBtn.textContent = 'Posting...';
 
     try {
-        const result = await window.SkillsDB.addComment(install, content, nickname, view.rating || null);
+        const result = await window.SkillsDB.addComment(install, content, nickname, draft.rating || null);
         if (view !== communityView) return;
 
         if (result.success) {
-            // Clear form
-            contentInput.value = '';
-            nicknameInput.value = '';
-            view.rating = 0;
-            updateRatingDisplay(0);
+            view.commentsUpdated = true;
+            // The form stays editable while posting. Preserve a newer draft.
+            if (contentInput.value === draft.content && nicknameInput.value === draft.nickname
+                && view.rating === draft.rating) {
+                contentInput.value = '';
+                nicknameInput.value = '';
+                view.rating = 0;
+                updateRatingDisplay(0);
+            }
 
-            // Reload comments
-            const comments = await window.SkillsDB.getComments(install);
+            // If the opening stats are still pending, read the total after the
+            // write instead of adding one to a placeholder (or a paged list).
+            const [{ value: comments }, { value: stats }] = await Promise.allSettled([
+                window.SkillsDB.getComments(install),
+                view.commentCount === undefined ? window.SkillsDB.getSkillStats(install) : null
+            ]);
             if (view !== communityView) return;
-            renderComments(comments);
-
-            // Update comment count
+            // A failed refresh must not report the successful post as failed.
+            if (comments) renderComments(comments);
+            const count = view.commentCount === undefined
+                ? Number(stats?.comments_count || 0) : view.commentCount + 1;
+            view.commentCount = Math.max(count, comments?.length || 1);
             const commentCountDisplay = document.getElementById('comment-count-display');
             if (commentCountDisplay) {
-                const count = parseInt(commentCountDisplay.textContent.match(/\d+/)?.[0] || 0) + 1;
-                commentCountDisplay.textContent = `${count} comments`;
+                commentCountDisplay.textContent = `${view.commentCount} comments`;
             }
         } else {
             alert('Failed to post comment. Please try again.');

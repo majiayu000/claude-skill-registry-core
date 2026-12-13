@@ -32,7 +32,7 @@ function element(install = '') {
         classList: {
             contains: name => classes.has(name), add: name => classes.add(name),
             remove: name => classes.delete(name),
-            toggle: (name, flag) => flag ? classes.add(name) : classes.delete(name)
+            toggle: (name, flag = !classes.has(name)) => flag ? classes.add(name) : classes.delete(name)
         }
     };
 }
@@ -144,6 +144,53 @@ function post(text) {
         assert.deepEqual(sent.at(-1), ['acme/b', 'current', 'Anonymous', 4]);
         assert.equal(stars.filter(s => s.classList.contains('active')).length, 0);
     }
+
+    // The opening read may finish after a write to the same detail.
+    const opening = deferred();
+    const writing = deferred();
+    db.getComments = () => opening.promise;
+    db.addComment = () => writing.promise;
+    await open('a');
+    await turn();
+    db.getComments = () => getComments('accepted');
+    rate(3);
+    node('comment-nickname').value = 'First';
+    const pending = post('first');
+    node('comment-content').value = 'new draft';
+    node('comment-nickname').value = 'Second';
+    rate(4);
+    writing.resolve({ success: true });
+    await pending;
+    assert.equal(node('comment-content').value, 'new draft');
+    assert.equal(node('comment-nickname').value, 'Second');
+    assert.equal(stars.filter(s => s.classList.contains('active')).length, 4);
+    opening.resolve(await getComments('obsolete'));
+    await turn();
+    assert.match(node('comments-list').innerHTML, /accepted/);
+    assert.match(node('comment-count-display').textContent, /^2\b/);
+
+    // If even the initial stats are late, the post-write total must win.
+    const lateStats = deferred();
+    db.getSkillStats = () => lateStats.promise;
+    db.toggleLike = async () => ({ count: 17, liked: true });
+    db.addComment = addComment;
+    await open('b');
+    db.getSkillStats = async () => ({ comments_count: 41 });
+    await context.handleLike({ currentTarget: node('like-btn') });
+    await post('accepted');
+    lateStats.resolve({ likes_count: 16, liked: false, comments_count: 40 });
+    await turn();
+    assert.equal(node('like-count').textContent, 17);
+    assert(node('like-btn').classList.contains('liked'));
+    assert.match(node('comment-count-display').textContent, /^41\b/);
+    await post('next');
+    assert.match(node('comment-count-display').textContent, /^42\b/);
+
+    db.getComments = async () => { throw Error('refresh offline'); };
+    await post('already accepted');
+    assert.deepEqual(alerts, []);
+    assert.equal(node(button).disabled, false);
+    assert.match(node('comment-count-display').textContent, /^43\b/);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=ROOT,
