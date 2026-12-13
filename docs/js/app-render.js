@@ -807,8 +807,18 @@ function escapeHtml(text) {
 // Debounce
 function debounce(func, wait) {
     let timeout;
-    return function(...args) {
+    function debounced(...args) {
         clearTimeout(timeout);
-        timeout = setTimeout(() => func.apply(this, args), wait);
+        timeout = setTimeout(() => {
+            timeout = undefined;
+            func.apply(this, args);
+        }, wait);
+    }
+    debounced.cancel = () => {
+        if (timeout === undefined) return false;
+        clearTimeout(timeout);
+        timeout = undefined;
+        return true;
     };
+    return debounced;
 }
