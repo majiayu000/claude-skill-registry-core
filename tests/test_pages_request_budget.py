@@ -10,6 +10,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from build_search_index import build_search_index  # noqa: E402
 from category_taxonomy import get_taxonomy  # noqa: E402
+from official_sources import load_official_owners  # noqa: E402
 
 
 def run_node_harness(script: str, *args: str) -> dict:
@@ -388,6 +389,8 @@ def test_generated_full_index_uses_lite_stable_key_winners(tmp_path):
     ]
 
     stats = build_search_index(duplicate_skills, output_dir)
+    published = json.loads((output_dir / "stats.json").read_text())
+    assert published["official_source_owners"] == sorted(load_official_owners())
     manifest = json.loads((output_dir / "search-index-manifest.json").read_text())
     full_records = []
     for shard in manifest["shards"]:
@@ -662,6 +665,7 @@ function extract(source, name) {
 }
 
 eval(extract(skillSource, 'parseSkillSource'));
+eval(extract(skillSource, 'skillSourceKind'));
 eval(extract(skillSource, 'getGitHubUrl'));
 eval(extract(skillSource, 'shellQuote'));
 eval(extract(skillSource, 'getInstallCommand'));
