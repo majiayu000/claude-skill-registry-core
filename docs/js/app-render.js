@@ -320,15 +320,54 @@ function createPluginCard(plugin) {
     `;
 }
 
+// A retry can finish before an earlier clipboard request or its checkmark timer.
+const copyAttempts = new WeakMap();
+
+async function writeInstallCommand(btn, value) {
+    const attempt = {};
+    const isCurrent = () => copyAttempts.get(btn) === attempt && btn.isConnected;
+    copyAttempts.get(btn)?.fallback?.remove();
+    copyAttempts.set(btn, attempt);
+    btn.classList.remove('copied');
+
+    try {
+        await navigator.clipboard.writeText(value);
+    } catch {
+        if (!isCurrent()) return;
+
+        // The command in the card may be truncated. Offer the exact text without
+        // moving focus, opening the card's detail modal, or retrying permission.
+        const fallback = document.createElement('div');
+        const notice = document.createElement('p');
+        notice.setAttribute('role', 'alert');
+        notice.textContent = 'Copy failed. Select and copy the command below.';
+        const field = document.createElement('textarea');
+        field.setAttribute('aria-label', 'Install command');
+        field.readOnly = true;
+        field.rows = 3;
+        field.style.width = '100%';
+        field.value = value;
+        field.addEventListener('focus', () => field.select());
+        fallback.addEventListener('click', event => event.stopPropagation());
+        fallback.append(notice, field);
+        btn.closest('.install-cmd').after(fallback);
+        attempt.fallback = fallback;
+        return;
+    }
+
+    if (!isCurrent()) return;
+    btn.classList.add('copied');
+    setTimeout(() => {
+        if (isCurrent()) btn.classList.remove('copied');
+    }, 1500);
+}
+
 // Copy text to clipboard
 function copyToClipboard(event, text) {
     event.stopPropagation();
     const btn = event.currentTarget;
     const value = text || btn.getAttribute('data-install');
-    navigator.clipboard.writeText(value).then(() => {
-        btn.classList.add('copied');
-        setTimeout(() => btn.classList.remove('copied'), 1500);
-    });
+    if (value) return writeInstallCommand(btn, value);
 }
 
 // Show favorites
@@ -851,12 +890,7 @@ function copyInstall(event, install) {
     install = install || event.currentTarget.getAttribute('data-install');
     const branch = event.currentTarget.getAttribute('data-branch') || 'main';
     const cmd = getInstallCommand(install, branch);
-    if (!cmd) return;
-    const btn = event.currentTarget;
-    navigator.clipboard.writeText(cmd).then(() => {
-        btn.classList.add('copied');
-        setTimeout(() => btn.classList.remove('copied'), 1500);
-    });
+    if (cmd) return writeInstallCommand(event.currentTarget, cmd);
 }
 
 // parseSkillSource, getGitHubUrl and getInstallCommand live in skill-source.js
