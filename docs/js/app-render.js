@@ -114,7 +114,16 @@ function showStats() {
     elements.statsSection.classList.remove('hidden');
 
     const totalSkills = getTotalSkillCount();
-    const uniqueRepos = getNumericStat('unique_repo_count', countUniqueRepos(state.index.s));
+    const reportedRepos = getNumericStat('unique_repo_count', null);
+    const uniqueRepos = reportedRepos ?? countUniqueRepos(state.index.s);
+    // A partial stats.json can supply either measure without the other.
+    const highlightsOnly = state.index.isLite && state.index.s.length < state.index.t;
+    const repoLabel = document.getElementById('stat-repos-label');
+    const chartTitle = document.getElementById('repos-chart-title');
+    if (repoLabel) repoLabel.textContent = highlightsOnly && reportedRepos === null
+        ? 'Repositories in highlights' : 'Repositories';
+    if (chartTitle) chartTitle.textContent = highlightsOnly && !hasRepositoryRanking()
+        ? 'Top repositories in highlights' : 'Top repositories';
     const categoryCount = state.categories.length || getNumericStat('categories', 0);
     const pluginCount = state.plugins.length || getNumericStat('total_plugins', 0);
 
@@ -219,8 +228,12 @@ function renderReposChart() {
     }).join('');
 }
 
+function hasRepositoryRanking() {
+    return Array.isArray(state.stats?.top_repositories) && state.stats.top_repositories.length > 0;
+}
+
 function getTopRepositories() {
-    if (Array.isArray(state.stats?.top_repositories) && state.stats.top_repositories.length > 0) {
+    if (hasRepositoryRanking()) {
         return state.stats.top_repositories
             .map(entry => [entry.repo, Number(entry.count || 0)])
             .filter(([repo, count]) => repo && count > 0)

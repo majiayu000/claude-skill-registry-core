@@ -347,6 +347,8 @@ async function init() {
             }
         }
 
+        const statsTab = document.getElementById('stats-tab');
+        if (statsTab) statsTab.disabled = false;
         elements.loading.classList.add('hidden');
         state.isLoading = false;
         document.querySelectorAll('#quick-tags button[data-query]').forEach(tag => {
@@ -466,6 +468,8 @@ async function activateFullSearch() {
             state.index = await loadFullSearchIndex();
             state.fuse = new Fuse(state.index.s, CONFIG.FUSE_OPTIONS);
             updateSearchScopeDisplay();
+            // Refresh index-derived repository counts and labels if Stats is still open.
+            if (state.currentView === 'stats') showStats();
             // Use the current query: it may have changed or been cleared while loading.
             if (state.currentView === 'search') {
                 if (state.currentQuery) search(state.currentQuery);
