@@ -318,6 +318,7 @@ function copyToClipboard(event, text) {
 
 // Show favorites
 function showFavorites() {
+    if (!state.index) return; // init will render a tab opened during startup.
     elements.favoritesSection.classList.remove('hidden');
 
     if (state.favorites.length === 0) {
@@ -329,14 +330,36 @@ function showFavorites() {
     elements.favoritesEmpty.classList.add('hidden');
     elements.favoritesList.classList.remove('hidden');
 
-    // Find favorite skills
-    const favoriteSkills = state.favorites
-        .map(install => state.index.s.find(s => s.i === install))
-        .filter(Boolean);
+    // Favorites store install paths, not a copy of each skill. Prefer the
+    // index, then use other records already loaded for cards and leaderboards.
+    const pending = new Set(state.favorites);
+    const loaded = new Map();
+    const sources = [state.index.s, state.featured.map(normalizeSkillRecord), ...Object.values(state.categoryCache)];
+    for (const records of sources) {
+        for (const skill of records) {
+            if (!pending.size) break;
+            if (pending.delete(skill.i)) loaded.set(skill.i, skill);
+        }
+    }
 
-    elements.favoritesList.innerHTML = favoriteSkills.map(skill =>
-        createSkillCard(skill, false, true)
-    ).join('');
+    elements.favoritesList.innerHTML = state.favorites.map(install => {
+        const skill = loaded.get(install);
+        if (skill) return createSkillCard(skill);
+        // Keep an unresolved favorite visible and removable without starting
+        // a full download or offering an install based on a saved path alone.
+        const source = escapeHtml(install);
+        return `<div>
+            <div class="skill-header">
+                <span class="skill-name">${source}</span>
+                <button type="button" class="favorite-btn active" data-install="${source}" onclick="toggleFavorite(event)" title="Remove from favorites" aria-label="Remove ${source} from favorites">
+                    <svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>
+                </button>
+            </div>
+            <p class="skill-description">${state.index.isLite
+                ? 'Not in the highlights. Choose Search all to check the full catalog.'
+                : 'This source is not in the current catalog.'}</p>
+        </div>`;
+    }).join('');
 }
 
 // Toggle favorite

@@ -151,6 +151,50 @@ function checkKeyboardShortcuts() {
     assert.strictEqual(vm.runInContext('state.currentQuery', context), '');
     assert(node('search-results').classList.contains('hidden'), 'clearing the query must not reopen old results');
 
+    // Saved paths can outlive a full search. Reuse loaded records, but
+    // leave the full download up to the visitor.
+    reset();
+    const saved = vm.runInContext('state', context);
+    const favorites = node('favorites-list');
+    const missing = 'acme/review&docs';
+    saved.favorites = ['acme/second', missing];
+    context.switchView('favorites');
+    assert(favorites.innerHTML.includes('acme/second'));
+    assert(favorites.innerHTML.includes('acme/review&amp;docs'));
+    assert(favorites.innerHTML.includes('Search all'));
+    assert(!favorites.innerHTML.includes('copyInstall'));
+    assert.strictEqual(loads, 0);
+
+    const listed = { i: 'acme/listed', n: 'Category entry', b: 'release', c: 'dev', tier: 'listed' };
+    saved.categoryCache = { dev: [listed] };
+    saved.featured = [{ name: 'Featured entry', install: 'acme/extra', tier: 'listed' }];
+    saved.favorites.push('acme/listed', 'acme/extra');
+    context.showFavorites();
+    assert(favorites.innerHTML.includes('Category entry'));
+    assert(favorites.innerHTML.includes('data-branch="release"'));
+    assert(favorites.innerHTML.includes('Featured entry'));
+    assert(!favorites.innerHTML.includes('copyInstall'));
+    assert.strictEqual(loads, 0);
+
+    const resolving = node('search-all-btn').listeners.click();
+    finish({ ...full, s: [...full.s, { ...listed, n: 'Indexed entry' }], t: 3 });
+    await resolving;
+    assert.strictEqual(loads, 1);
+    assert(favorites.innerHTML.includes('class="skill-card" data-install="acme/second"'));
+    assert(favorites.innerHTML.includes('Indexed entry'), 'the index takes precedence');
+    assert(favorites.innerHTML.includes('not in the current catalog'));
+    assert(!favorites.innerHTML.includes('Search all'));
+    let persisted;
+    context.localStorage.setItem = (key, value) => { persisted = JSON.parse(value); };
+    const button = element();
+    button.getAttribute = () => missing;
+    context.toggleFavorite({ currentTarget: button, stopPropagation() {} });
+    assert.deepStrictEqual(persisted, ['acme/second', 'acme/listed', 'acme/extra']);
+    assert(!favorites.innerHTML.includes('acme/review&amp;docs'));
+    saved.favorites = [];
+    saved.featured = [];
+    saved.categoryCache = {};
+
     reset();
     vm.runInContext("state.currentCategory = 'dev'", context);
     context.search('falsify');
