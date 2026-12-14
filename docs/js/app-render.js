@@ -382,6 +382,7 @@ function toggleFavorite(event, install) {
     event.stopPropagation();
     install = install || event.currentTarget.getAttribute('data-install');
 
+    if (typeof install !== 'string' || !install.trim()) return;
     const index = state.favorites.indexOf(install);
     if (index > -1) {
         state.favorites.splice(index, 1);
@@ -389,8 +390,13 @@ function toggleFavorite(event, install) {
         state.favorites.push(install);
     }
 
-    // Save to localStorage
-    localStorage.setItem('skillFavorites', JSON.stringify(state.favorites));
+    if (!state.favoritesSessionOnly) {
+        try {
+            localStorage.setItem('skillFavorites', JSON.stringify(state.favorites));
+        } catch {
+            // Keep the in-memory list and update the UI even if storage is full.
+        }
+    }
 
     // Update button
     const btn = event.currentTarget;
