@@ -674,12 +674,20 @@ async function loadSkillSourceCopies(skill) {
     const container = document.getElementById('skill-source-copies');
     const canonicalId = skill.canonical_id;
     if (!container || !canonicalId) return;
-    container.innerHTML = `<h4>Found in ${Number(skill.copies).toLocaleString()} repositories</h4><p>Loading matching sources…</p>`;
+    container.innerHTML = '<p>Loading matching sources…</p>';
     try {
         const shard = await fetchJson(`skill-detail-shards/${canonicalId[0]}.json`);
-        const canonical = shard.skills.find(record => record.id === canonicalId);
-        if (!canonical) throw new Error('Matching sources are unavailable');
         if (container !== document.getElementById('skill-source-copies')) return;
+        const canonical = shard.skills.find(record => record.id === canonicalId);
+        if (!Array.isArray(canonical?.source_copies)) throw new Error('Matching sources are unavailable');
+        // A refresh can change group membership without changing the representative's ID.
+        const includesSelection = skill.i && canonical.source_copies.some(copy =>
+            copy.install === skill.i && copy.branch === (skill.b || 'main')
+        );
+        if (!includesSelection) {
+            container.innerHTML = '<p>Matching sources could not be confirmed for this path and branch. Reload the page to refresh the catalog.</p>';
+            return;
+        }
         const links = canonical.source_copies.map(copy =>
             `<li><a href="${escapeHtml(getGitHubUrl(copy.install, copy.branch))}" target="_blank" rel="noopener noreferrer">${escapeHtml(copy.install)}</a> (${escapeHtml(copy.branch)})</li>`
         ).join('');

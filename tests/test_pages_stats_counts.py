@@ -71,7 +71,10 @@ assert(containers['category-chart'].innerHTML.includes('33.3%'));
 context.state.stats = {};
 assert.strictEqual(context.getDisplaySkillCount(), 0);
 assert.strictEqual(context.getTotalSkillCount(), null);
-const normalized = context.normalizeSkillRecord({ name: 'review', canonical_id: 'abc', copies: 12, is_canonical: false });
+const normalized = context.normalizeSkillRecord({
+    name: 'review', install: 'acme/repo-11/review', branch: 'feature/next',
+    canonical_id: 'abc', copies: 12, is_canonical: false
+});
 assert.strictEqual(normalized.canonical_id, 'abc');
 assert.strictEqual(normalized.copies, 12);
 assert.strictEqual(normalized.is_canonical, false);
@@ -92,6 +95,40 @@ assert.strictEqual(normalized.is_canonical, false);
     assert(content.includes('feature%2Fnext'));
     assert(!content.includes('<img>'));
     assert(!content.includes('<script>'));
+
+    // A representative ID hashes the install and branch, not the group membership.
+    // A newer shard may retain that ID while replacing the selected copy.
+    const selected = { i: 'acme/fork/review', b: 'release/v2', canonical_id: 'abc', copies: 2 };
+    const primary = { install: 'acme/source/review', branch: 'main' };
+    const usePeer = peer => {
+        context.fetchJson = async url => {
+            fetched.push(url);
+            return { skills: [{ id: 'abc', copies: 2, source_copies: [primary, peer] }] };
+        };
+    };
+    for (const peer of [
+        { install: selected.i, branch: 'main' },
+        { install: 'acme/fork/other', branch: selected.b },
+        { install: 'acme/replacement/review', branch: selected.b }
+    ]) {
+        usePeer(peer);
+        await context.loadSkillSourceCopies(selected);
+        const mismatch = containers['skill-source-copies'].innerHTML;
+        assert(!mismatch.includes('<a '), 'do not attribute another path or branch to this skill');
+        assert(!mismatch.includes('Found in'));
+        assert(mismatch.includes('Reload'));
+    }
+    usePeer({ install: selected.i });
+    await context.loadSkillSourceCopies({ ...selected, b: 'main' });
+    assert(containers['skill-source-copies'].innerHTML.includes('Reload'), 'missing branch cannot confirm membership');
+    assert.deepStrictEqual(fetched, Array(5).fill('skill-detail-shards/a.json'), 'no fallback requests');
+    usePeer({ install: selected.i, branch: selected.b });
+    await context.loadSkillSourceCopies(selected);
+    const refreshed = containers['skill-source-copies'].innerHTML;
+    assert(refreshed.includes('Found in 2 repositories'));
+    assert(refreshed.includes('https://github.com/acme/fork/blob/release%2Fv2/review/SKILL.md'));
+    assert(refreshed.includes('https://github.com/acme/source/blob/main/review/SKILL.md'));
+
     context.fetchJson = async () => { throw Error('offline'); };
     await context.loadSkillSourceCopies(normalized);
     assert(containers['skill-source-copies'].innerHTML.includes('could not be loaded'));
