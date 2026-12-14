@@ -69,6 +69,42 @@ vm.runInContext(app.replace(/\ninit\(\);\s*$/, ''), context);
     assert.strictEqual(vm.runInContext('state.results[0].item.i', context), 'acme/other-copy');
     vm.runInContext("state.currentSort = 'relevance'; state.currentQuery = 'missing'", context);
 
+    // Full search keeps source copies, but the four suggestions in the
+    // dialog should point to other, independently matching skills.
+    context.loadCommunityData = () => {};
+    context.loadSkillSourceCopies = () => {};
+    const selected = { n: 'Review', i: 'acme/selected', b: 'main', c: 'dev',
+                       g: ['lint', 'types'], r: 10, canonical_id: 'current' };
+    const copies = Array.from({ length: 4 }, (_, i) => ({ ...selected, i: 'fork/' + i }));
+    const others = [
+        { ...selected, i: 'acme/weaker', canonical_id: 'b', g: [], r: 1000 },
+        { ...selected, i: 'acme/better', canonical_id: 'b', g: ['lint'], b: 'release/v2' },
+        { ...selected, i: 'acme/other-body', canonical_id: 'c', g: ['types'], r: 0 },
+        { ...selected, i: 'acme/tag-only', canonical_id: 'd', c: 'tst', g: ['lint'] },
+        { ...selected, i: 'acme/category', canonical_id: 'e', g: [], r: 0 },
+    ];
+    async function suggestions(items) {
+        context.items = items;
+        vm.runInContext('state.index.s = items', context);
+        await context.showSkillDetail({ dataset: { install: items[0].i, branch: items[0].b } });
+        const html = node('modal-body').innerHTML;
+        return Array.from(html.matchAll(/class="similar-card" data-install="([^"]+)" data-branch="([^"]+)"/g),
+                          match => [match[1], match[2]]);
+    }
+    assert.deepStrictEqual(await suggestions([selected, ...copies, ...others]), [
+        ['acme/better', 'release/v2'], ['acme/other-body', 'main'],
+        ['acme/tag-only', 'main'], ['acme/category', 'main'],
+    ]);
+    assert.deepStrictEqual(await suggestions([selected, ...copies]), []);
+    assert(!node('modal-body').innerHTML.includes('Similar skills'));
+
+    // Preserve individual sources when an older artifact has no group IDs.
+    const legacy = { ...selected, canonical_id: undefined };
+    assert.deepStrictEqual(await suggestions([
+        legacy, { ...legacy, i: 'acme/a' }, { ...legacy, i: 'acme/b' },
+        { ...legacy, i: 'acme/a', b: 'next' }, { ...legacy, i: 'Acme/A' },
+    ]), [['acme/a', 'main'], ['acme/b', 'main'], ['acme/a', 'next'], ['Acme/A', 'main']]);
+
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """], cwd=ROOT, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr

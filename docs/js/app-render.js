@@ -859,7 +859,8 @@ function findSimilarSkills(skill, limit = 4) {
 
     // Score each skill by similarity
     const scored = state.index.s
-        .filter(s => s.i !== skill.i) // Exclude current skill
+        .filter(s => s.i !== skill.i &&
+            (!skill.canonical_id || s.canonical_id !== skill.canonical_id))
         .map(s => {
             let score = 0;
             const sTags = s.g || [];
@@ -877,11 +878,20 @@ function findSimilarSkills(skill, limit = 4) {
             return { skill: s, score };
         })
         .filter(item => item.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, limit)
-        .map(item => item.skill);
+        .sort((a, b) => b.score - a.score);
 
-    return scored;
+    // Full search keeps source copies. As in search results, keep the best
+    // matching source per independent skill before applying the display cap.
+    const seen = new Set();
+    const suggestions = [];
+    for (const { skill: candidate } of scored) {
+        if (suggestions.length >= limit) break;
+        const key = candidate.canonical_id || `${candidate.i}|${candidate.b || 'main'}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        suggestions.push(candidate);
+    }
+    return suggestions;
 }
 
 // Copy install command
