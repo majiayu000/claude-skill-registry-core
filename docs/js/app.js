@@ -584,6 +584,11 @@ function switchView(view) {
     elements.searchResults.classList.add('hidden');
     elements.emptyState.classList.add('hidden');
     elements.loadMore.classList.add('hidden');
+    // Featured shares the search status bar, including on direct tab clicks.
+    if (view === 'featured') {
+        elements.resultCount.textContent = '';
+        elements.searchTime.textContent = '';
+    }
     elements.statsBar.classList.toggle('hidden', view !== 'featured');
 
     switch (view) {
@@ -632,8 +637,6 @@ function search(query) {
         }
         state.results = [];
         switchView('featured');
-        elements.resultCount.textContent = '';
-        elements.searchTime.textContent = '';
         return;
     }
 
