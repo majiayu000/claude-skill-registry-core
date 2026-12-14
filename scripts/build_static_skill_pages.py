@@ -426,7 +426,7 @@ def _render_archive_readme(directory_name: str, records: list[dict[str, Any]], c
     if slug in category_slugs:
         lines.append(f"- **[{label} skill guides]({_category_page_url(slug)})**")
     else:
-        lines.append(f"- **[Browse skill guides]({PUBLIC_SITE}skills/#{quote(directory_name)})**")
+        lines.append(f"- **[Browse skill guides]({PUBLIC_SITE}skills/)**")
     lines.append(f"- **[Star the registry on GitHub]({REGISTRY_REPO_URL})**")
     lines.append("")
     shown = records[:README_GUIDE_LIMIT]
@@ -435,10 +435,15 @@ def _render_archive_readme(directory_name: str, records: list[dict[str, Any]], c
         lines.append("")
         for record in shown:
             lines.append(f"- [{_md_text(record.get('name') or 'skill')}]({PUBLIC_SITE}skills/{skill_page_slug(record)}/)")
-        remaining = len(records) - len(shown)
+        remaining = records[README_GUIDE_LIMIT:]
         if remaining:
-            target = _category_page_url(slug) if slug in category_slugs else f"{PUBLIC_SITE}skills/"
-            lines.extend(["", f"{remaining} more guides are listed on the [category page]({target})."])
+            # An archive path can match even when a guide's category has changed.
+            on_hub = slug in category_slugs and all(
+                _category_slug(str(item.get("category") or "other")) == slug for item in remaining
+            )
+            target = f"[category page]({_category_page_url(slug)})" if on_hub else f"[guide index]({PUBLIC_SITE}skills/)"
+            more = "1 more guide is" if len(remaining) == 1 else f"{len(remaining)} more guides are"
+            lines.extend(["", f"{more} listed on the {target}."])
         lines.append("")
     lines.append("Archived files retain their original ownership and license terms. " f"[Request removal]({REMOVAL_URL}).")
     lines.append("")

@@ -12,6 +12,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from build_static_skill_pages import (  # noqa: E402
     PUBLIC_SITE,
+    README_GUIDE_LIMIT,
     _meta_description,
     _source_url,
     attach_security_scans,
@@ -671,6 +672,33 @@ def test_archive_readme_links_category_hub_and_guide_pages(tmp_path):
     assert "Search and install skills" in readme
     assert f"{PUBLIC_SITE}skills/category/notes/" in notes
     assert "removal-request.yml" in readme
+
+
+@pytest.mark.parametrize(("folder", "extra_categories", "target"), [
+    ("development", ["development"], "category/development/"),
+    ("development", ["development", "testing"], ""),
+    ("design", ["development"], ""),
+])
+def test_archive_readme_overflow_links_to_all_remaining_guides(tmp_path, folder, extra_categories, target):
+    docs = tmp_path / "docs"
+    archive = tmp_path / "archive"
+    (archive / folder).mkdir(parents=True)
+    records = [skill(f"guide-{i}", archive_path=f"{folder}/{i}/SKILL.md") for i in range(README_GUIDE_LIMIT)]
+    extra = [
+        skill(f"extra-{i}", category=category, archive_path=f"{folder}/extra-{i}/SKILL.md", stars=0)
+        for i, category in enumerate(extra_categories)
+    ]
+    build_static_skill_pages([*records, *extra], docs, archive)
+
+    readme = (archive / folder / "README.md").read_text()
+    label = "category page" if target else "guide index"
+    assert f"[{label}]({PUBLIC_SITE}skills/{target})" in readme
+    listing = (docs / "skills" / target / "index.html").read_text()
+    prefix = "../../" if target else ""
+    for item in extra:
+        slug = skill_page_slug(item)
+        assert slug not in readme
+        assert f'href="{prefix}{slug}/"' in listing
 
 
 @pytest.mark.parametrize("catalog_path", ["plugins/pdf tools", "old/pdf", "old/pdf/SKILL.md"])
