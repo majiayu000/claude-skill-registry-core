@@ -136,6 +136,7 @@
                     placeholder="Search skills… Press Enter to search the full catalog"
                     autocomplete="off"
                     aria-label="Search Claude Code skills"
+                    aria-describedby="search-scope"
                     autofocus
                 >
                 <kbd class="search-hint">Enter</kbd>
@@ -201,14 +202,14 @@
         <!-- Quick Tags -->
         <div class="quick-tags" id="quick-tags">
             <span class="quick-tags-label">Try</span>
-            <span class="tag" data-query="typescript">typescript</span>
-            <span class="tag" data-query="react">react</span>
-            <span class="tag" data-query="python">python</span>
-            <span class="tag" data-query="testing">testing</span>
-            <span class="tag" data-query="api">api</span>
-            <span class="tag" data-query="database">database</span>
-            <span class="tag" data-query="security">security</span>
-            <span class="tag" data-query="docker">docker</span>
+            <button class="tag" type="button" data-query="typescript" disabled>typescript</button>
+            <button class="tag" type="button" data-query="react" disabled>react</button>
+            <button class="tag" type="button" data-query="python" disabled>python</button>
+            <button class="tag" type="button" data-query="testing" disabled>testing</button>
+            <button class="tag" type="button" data-query="api" disabled>api</button>
+            <button class="tag" type="button" data-query="database" disabled>database</button>
+            <button class="tag" type="button" data-query="security" disabled>security</button>
+            <button class="tag" type="button" data-query="docker" disabled>docker</button>
             <button class="random-btn" id="random-btn" type="button" title="Open a random skill"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg><span>Random skill</span></button>
         </div>
 
