@@ -700,14 +700,39 @@ function runInputSearch(value, submitted = false) {
     }
 }
 
-const searchAfterTyping = debounce(e => runInputSearch(e.target.value), CONFIG.DEBOUNCE_MS);
+let searchComposition = null;
+const searchAfterTyping = debounce(e => {
+    if (!searchComposition) runInputSearch(e.target.value);
+}, CONFIG.DEBOUNCE_MS);
+
+// The timer reads the live field, so suspend even a previously queued
+// search until the IME has committed (or cancelled) its candidate.
+elements.searchInput.addEventListener('compositionstart', (e) => {
+    const pending = searchAfterTyping.cancel?.();
+    searchComposition = {
+        initial: e.target.value,
+        pending: pending || (!state.fuse && ['elapsed', 'submitted'].includes(state.startupInput))
+    };
+    if (!state.fuse) state.startupInput = 'debouncing';
+});
+
+elements.searchInput.addEventListener('compositionend', (e) => {
+    const held = searchComposition;
+    searchComposition = null;
+    if (held && (held.pending || e.target.value !== held.initial)) searchAfterTyping(e);
+});
+
 elements.searchInput.addEventListener('input', (e) => {
     if (!state.fuse) state.startupInput = 'debouncing';
+    if (searchComposition || e.isComposing) {
+        searchAfterTyping.cancel?.();
+        return;
+    }
     searchAfterTyping(e);
 });
 
 elements.searchInput.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || searchComposition || e.isComposing || e.keyCode === 229) return;
     searchAfterTyping.cancel?.();
     runInputSearch(e.target.value, true);
 });
@@ -734,6 +759,7 @@ elements.navTabs.addEventListener('click', (e) => {
     const tab = e.target.closest('.nav-tab');
     if (tab) {
         searchAfterTyping.cancel?.();
+        searchComposition = null;
         const view = tab.dataset.view;
         switchView(view);
         elements.searchInput.value = '';
@@ -756,6 +782,7 @@ elements.randomBtn.addEventListener('click', showRandomSkill);
 elements.quickTags.addEventListener('click', (e) => {
     if (e.target.classList.contains('tag')) {
         searchAfterTyping.cancel?.();
+        searchComposition = null;
         const query = e.target.dataset.query;
         elements.searchInput.value = query;
         search(query);
