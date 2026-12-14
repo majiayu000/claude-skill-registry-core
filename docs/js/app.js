@@ -591,12 +591,16 @@ function search(query) {
     }
 }
 
-elements.searchInput.addEventListener('input', debounce((e) => {
+// A later navigation or explicit query supersedes the pending keystroke.
+// Keep controls usable if a cached app-render.js predates cancel().
+const searchAfterTyping = debounce((e) => {
     search(e.target.value);
-}, CONFIG.DEBOUNCE_MS));
+}, CONFIG.DEBOUNCE_MS);
+elements.searchInput.addEventListener('input', searchAfterTyping);
 
 elements.searchInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
+        searchAfterTyping.cancel?.();
         search(e.target.value);
         // Fuzzy highlighted matches can hide an exact match elsewhere.
         if (state.index.isLite && state.currentQuery.length >= CONFIG.FUSE_OPTIONS.minMatchCharLength) {
@@ -616,11 +620,17 @@ elements.sortFilter.addEventListener('change', (e) => {
 });
 
 elements.loadMoreBtn.addEventListener('click', displayResults);
-elements.searchAllBtn.addEventListener('click', activateFullSearch);
+elements.searchAllBtn.addEventListener('click', () => {
+    // Use any text still waiting on the debounce timer. A miss and this
+    // explicit action share the same in-flight full-index request.
+    if (searchAfterTyping.cancel?.()) search(elements.searchInput.value);
+    return activateFullSearch();
+});
 
 elements.navTabs.addEventListener('click', (e) => {
     const tab = e.target.closest('.nav-tab');
     if (tab) {
+        searchAfterTyping.cancel?.();
         const view = tab.dataset.view;
         switchView(view);
         elements.searchInput.value = '';
@@ -636,6 +646,7 @@ elements.randomBtn.addEventListener('click', showRandomSkill);
 
 elements.quickTags.addEventListener('click', (e) => {
     if (e.target.classList.contains('tag')) {
+        searchAfterTyping.cancel?.();
         const query = e.target.dataset.query;
         elements.searchInput.value = query;
         search(query);
