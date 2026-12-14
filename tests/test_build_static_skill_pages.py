@@ -290,6 +290,129 @@ def test_duplicate_slugs_do_not_destroy_previous_output(tmp_path):
     assert old.is_file()
 
 
+def _published_site(tmp_path):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.html").write_text(homepage_template(), encoding="utf-8")
+    archive = tmp_path / "mirror" / "skills"
+    (archive / "development").mkdir(parents=True)
+    build_static_skill_pages([skill("old")], docs, archive)
+    (archive / "new-category").mkdir()
+    return docs, archive
+
+
+def _snapshot(root):
+    return {
+        path.relative_to(root): path.read_bytes() if path.is_file() else None
+        for path in root.rglob("*")
+    }
+
+
+def test_rebuild_switches_all_outputs_and_cleans_staging(tmp_path):
+    docs, archive = _published_site(tmp_path)
+    record = skill("new")
+    slug = skill_page_slug(record)
+    build_static_skill_pages([record], docs, archive)
+
+    assert not (docs / "skills" / skill_page_slug(skill("old"))).exists()
+    assert (docs / "skills" / slug / "index.html").is_file()
+    for path in (docs / "index.html", docs / "sitemap.xml", archive / "development" / "README.md"):
+        assert slug in path.read_text(encoding="utf-8")
+    assert (archive / "new-category" / "README.md").is_file()
+    assert not list(tmp_path.rglob(".skill-pages-*"))
+
+
+@pytest.mark.parametrize("failure", ["scan", "homepage", "stage", "replace"])
+def test_failed_rebuild_preserves_guides_navigation_and_archive(tmp_path, monkeypatch, failure):
+    docs, archive = _published_site(tmp_path)
+    records = [skill("first", stars=100), skill("second", stars=1)]
+    if failure == "scan":
+        del records[1]["security_scan"]
+    elif failure == "homepage":
+        (docs / "index.html").write_text("missing markers", encoding="utf-8")
+    else:
+        # The sitemap is last: exercise failures both before and during publication.
+        operation = "write_text" if failure == "stage" else "replace"
+        original = getattr(Path, operation)
+
+        def fail_sitemap(path, *args, **kwargs):
+            if path.name == "sitemap.xml" and path.parent != docs:
+                raise PermissionError("simulated sitemap failure")
+            return original(path, *args, **kwargs)
+
+        monkeypatch.setattr(Path, operation, fail_sitemap)
+
+    before = _snapshot(tmp_path)
+    expected = {"scan": "missing security scan", "homepage": "static featured block"}
+    error = ValueError if failure in expected else PermissionError
+    with pytest.raises(error, match=expected.get(failure, "simulated sitemap failure")):
+        build_static_skill_pages(records, docs, archive)
+    assert _snapshot(tmp_path) == before
+
+
+def test_failed_restore_preserves_and_identifies_the_previous_guides(tmp_path, monkeypatch):
+    docs, archive = _published_site(tmp_path)
+    before = _snapshot(docs / "skills")
+    replace = Path.replace
+
+    def block_both_moves(path, target):
+        if target == docs / "skills":
+            raise PermissionError("cannot publish or restore")
+        return replace(path, target)
+
+    monkeypatch.setattr(Path, "replace", block_both_moves)
+    with pytest.raises(RuntimeError, match="previous output retained") as error:
+        build_static_skill_pages([skill("new")], docs, archive)
+    (backup,) = docs.glob(".skill-pages-*/previous")
+    assert str(backup) in str(error.value)
+    assert _snapshot(backup) == before
+
+
+def test_staging_does_not_override_a_read_only_file(tmp_path, monkeypatch):
+    import os
+
+    docs, archive = _published_site(tmp_path)
+    access = os.access
+    read_only = archive / "development" / "README.md"
+
+    def check_access(path, mode, **kwargs):
+        return False if path == read_only else access(path, mode, **kwargs)
+
+    before = _snapshot(tmp_path)
+    monkeypatch.setattr(os, "access", check_access)
+    with pytest.raises(PermissionError, match="read-only"):
+        build_static_skill_pages([skill("new")], docs, archive)
+    assert _snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize(
+    "case", ["same", "nested", "parent", "source", "link", "file-link", "hardlink", "directory"]
+)
+def test_ambiguous_outputs_are_rejected_before_replacing_pages(tmp_path, case):
+    docs, archive = _published_site(tmp_path)
+    source = None
+    if case == "same":
+        archive = docs
+    elif case == "nested":
+        archive = docs / "skills"
+    elif case == "parent":
+        archive = tmp_path
+    elif case == "source":
+        source = docs / "skills"
+    elif case == "link":
+        (archive / "alias").symlink_to(docs / "skills", target_is_directory=True)
+    elif case == "file-link":
+        (archive / "new-category" / "README.md").symlink_to(docs / "index.html")
+    elif case == "hardlink":
+        (archive / "new-category" / "README.md").hardlink_to(docs / "index.html")
+    else:
+        (archive / "new-category" / "README.md").mkdir()
+    before = _snapshot(tmp_path)
+    with pytest.raises(ValueError, match="overlap|link|alias|regular file"):
+        build_static_skill_pages([skill("new")], docs, archive, archive_source=source)
+    assert _snapshot(tmp_path) == before
+
+
 def test_empty_catalog_and_invalid_homepage(tmp_path):
     docs = tmp_path / "docs"
     assert build_static_skill_pages([], docs)["generated_count"] == 0
