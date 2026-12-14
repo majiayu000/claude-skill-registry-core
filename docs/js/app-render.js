@@ -12,7 +12,7 @@ function showFeatured() {
 }
 
 // Show leaderboard
-async function showLeaderboard(categoryFilter = '') {
+async function showLeaderboard(categoryFilter = elements.leaderboardCategory.value) {
     const requestToken = ++state.leaderboardRequestToken;
     elements.leaderboardSection.classList.remove('hidden');
     elements.leaderboardList.innerHTML = '';
@@ -22,9 +22,24 @@ async function showLeaderboard(categoryFilter = '') {
 
     let skills;
     try {
-        skills = categoryFilter
-            ? await loadCategoryLeaderboardSkills(categoryFilter)
-            : state.featured.map(normalizeSkillRecord);
+        if (categoryFilter) {
+            // Reopening the tab must not download the same pending ranking twice.
+            const pending = state.leaderboardLoads ??= new Map();
+            if (!pending.has(categoryFilter)) {
+                const loadRanking = async () => {
+                    try {
+                        // Keep the shared request until the bounded loader settles.
+                        return await loadCategoryLeaderboardSkills(categoryFilter);
+                    } finally {
+                        pending.delete(categoryFilter);
+                    }
+                };
+                pending.set(categoryFilter, loadRanking());
+            }
+            skills = await pending.get(categoryFilter);
+        } else {
+            skills = state.featured.map(normalizeSkillRecord);
+        }
         if (requestToken !== state.leaderboardRequestToken) return;
         elements.leaderboardStatus.textContent = categoryFilter
             ? 'Top skills from the first stars-ranked category part'
