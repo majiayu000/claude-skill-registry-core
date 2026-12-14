@@ -645,17 +645,21 @@ elements.modal.querySelector('.modal-backdrop').addEventListener('click', () => 
 });
 
 document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
         elements.modal.classList.add('hidden');
+        return;
     }
-});
 
-document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && document.activeElement !== elements.searchInput) {
+    if (e.key !== '/' && e.key !== 'r') return;
+    if (!elements.modal.classList.contains('hidden')) return;
+    const target = e.target || document.activeElement;
+    if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName)) return;
+
+    if (e.key === '/') {
         e.preventDefault();
         elements.searchInput.focus();
-    }
-    if (e.key === 'r' && document.activeElement !== elements.searchInput && !elements.modal.classList.contains('hidden') === false) {
+    } else {
         showRandomSkill();
     }
 });

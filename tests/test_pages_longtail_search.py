@@ -11,6 +11,7 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert');
 const nodes = new Map();
+const keyHandlers = [];
 function element() {
     const classes = new Set();
     return {
@@ -34,8 +35,10 @@ const node = id => {
 const context = {
     document: {
         getElementById: node, querySelector: () => element(), querySelectorAll: () => [],
-        addEventListener() {}, createElement: () => element(), documentElement: element()
+        addEventListener(name, handler) { if (name === 'keydown') keyHandlers.push(handler); },
+        createElement: () => element(), documentElement: element()
     },
+    window: {},
     localStorage: { getItem: () => null },
     performance: { now: () => 0 }, console: { error() {} }, setTimeout, clearTimeout,
     fetch: async () => ({ ok: true, json: async () => ({}) })
@@ -67,7 +70,52 @@ function reset() {
     loads = 0;
     context.loadFullSearchIndex = () => { loads++; return new Promise(resolve => { finish = resolve; }); };
 }
+function checkKeyboardShortcuts() {
+    const page = element(), modal = node('skill-modal'), search = node('search-input');
+    const tags = node('tag-filter'), comment = node('comment-content'), category = node('category-filter');
+    tags.tagName = search.tagName = 'INPUT';
+    comment.tagName = 'TEXTAREA';
+    category.tagName = 'SELECT';
+    search.focus = () => { context.document.activeElement = search; };
+    function press(target, key, flags = {}) {
+        context.document.activeElement = target;
+        const event = { target, key, preventDefault() { this.defaultPrevented = true; }, ...flags };
+        target.listeners.keydown?.(event);
+        keyHandlers.forEach(handle => handle(event));
+        return !!event.defaultPrevented;
+    }
+
+    modal.classList.add('hidden');
+    press(page, 'r'); // Before the initial index is ready.
+    vm.runInContext('state.index = { s: [] }', context);
+    node('random-btn').listeners.click();
+    assert(modal.classList.contains('hidden'));
+
+    reset();
+    for (const field of [tags, category, search, comment, { ...element(), isContentEditable: true }]) {
+        press(field, 'r');
+        assert(modal.classList.contains('hidden'), 'typing r must not open a random skill');
+        assert(!press(field, '/'));
+        assert.strictEqual(context.document.activeElement, field);
+    }
+    for (const flag of ['defaultPrevented', 'isComposing', 'ctrlKey', 'metaKey', 'altKey']) {
+        press(page, 'r', { [flag]: true });
+        assert(modal.classList.contains('hidden'), flag);
+    }
+    press(page, 'r');
+    assert(!modal.classList.contains('hidden'));
+    assert(node('modal-body').innerHTML.includes('acme/highlighted'));
+    assert(!press(comment, '/'));
+    assert(!press(node('modal-close'), '/'), 'shortcuts must not move focus behind the modal');
+    press(comment, 'Escape', { isComposing: true });
+    assert(!modal.classList.contains('hidden'));
+    press(comment, 'Escape');
+    assert(modal.classList.contains('hidden'));
+    assert(press(page, '/'));
+    assert.strictEqual(context.document.activeElement, search);
+}
 (async () => {
+    checkKeyboardShortcuts();
     reset();
     context.search('highlighted');
     assert.strictEqual(loads, 0, 'a highlighted match should not download the full catalog');
