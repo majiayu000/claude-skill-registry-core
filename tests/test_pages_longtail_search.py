@@ -94,6 +94,38 @@ function reset() {
     assert.strictEqual(loads, 1, 'a full-index miss must not reload');
     assert(!node('empty-state').classList.contains('hidden'));
 
+    // Candidate confirmation belongs to the IME, not the tag filter.
+    reset();
+    vm.runInContext("state.index.s[0].g = ['数据库']", context);
+    const tagInput = node('tag-filter');
+    function pressTagKey(key, flags = {}) {
+        let prevented = false;
+        tagInput.listeners.keydown({ key, target: tagInput, ...flags, preventDefault() { prevented = true; } });
+        return prevented;
+    }
+    for (const [value, flags] of [
+        ['shuju', { isComposing: true, keyCode: 13 }],
+        ['数据', { isComposing: false, keyCode: 229 }]
+    ]) {
+        tagInput.value = value;
+        assert(!pressTagKey('Enter', flags));
+        assert.strictEqual(tagInput.value, value);
+        assert.strictEqual(vm.runInContext('state.currentTagFilters.length', context), 0);
+    }
+    tagInput.value = '数据';
+    assert(pressTagKey('Enter', { isComposing: false, keyCode: 13 }));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.strictEqual(tagInput.value, '');
+    assert.strictEqual(vm.runInContext('state.results[0].item.n', context), 'highlighted');
+    tagInput.value = ' 数据 ';
+    assert(!pressTagKey('Backspace') && !pressTagKey('Delete'));
+    assert.strictEqual(tagInput.value, ' 数据 ');
+    assert(pressTagKey('Enter'));
+    assert.strictEqual(tagInput.value, '');
+    assert(!pressTagKey('Enter'));
+    assert.strictEqual(vm.runInContext("state.currentTagFilters.join(',')", context), '数据');
+    assert.strictEqual(loads, 0);
+
     reset();
     context.search('falsify');
     const cleared = context.activateFullSearch();

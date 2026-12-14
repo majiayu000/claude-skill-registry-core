@@ -667,6 +667,9 @@ elements.sourceFilter.addEventListener('change', (e) => {
 });
 
 elements.tagFilter.addEventListener('keydown', (e) => {
+    // Enter may confirm an IME candidate. Some keydowns report only 229
+    // after compositionend, when isComposing is already false.
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && e.target.value.trim()) {
         e.preventDefault();
         const tag = e.target.value.trim().toLowerCase();
