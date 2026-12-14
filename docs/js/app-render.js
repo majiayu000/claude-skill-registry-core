@@ -83,7 +83,7 @@ function createLeaderboardCard(skill, rank) {
     else if (rank === 2) rankClass = 'silver';
     else if (rank === 3) rankClass = 'bronze';
 
-    const isOfficial = skill.c === 'off';
+    const isOfficial = skillSourceKind(skill, state.officialOwners) === 'official';
 
     return `
         <div class="leaderboard-card ${rankClass}" data-install="${escapeHtml(install)}" data-branch="${escapeHtml(skill.b || 'main')}" onclick="showSkillDetail(this)">
@@ -92,7 +92,7 @@ function createLeaderboardCard(skill, rank) {
                 <div class="leaderboard-header">
                     <span class="skill-name">
                         ${skill.u ? `<a href="${escapeHtml(skill.u)}" onclick="event.stopPropagation()">${escapeHtml(name)}</a>` : escapeHtml(name)}
-                        ${isOfficial ? '<span class="official-badge" title="Official Anthropic Skill">✓</span>' : ''}
+                        ${isOfficial ? '<span class="official-badge" role="img" aria-label="Official source" title="Official source">✓</span>' : ''}
                     </span>
                     <span class="skill-stars"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> ${stars.toLocaleString()}</span>
                 </div>
@@ -480,7 +480,6 @@ function createSkillCard(skill, isFeatured = false, showFavoriteBtn = true) {
     const name = isFeatured ? skill.name : skill.n;
     const description = isFeatured ? skill.description : skill.d;
     const category = categoryDisplayName(isFeatured ? skill.category : skill.c);
-    const categoryCode = isFeatured ? skill.category : skill.c;
     const tags = isFeatured ? (skill.tags || []) : (skill.g || []);
     const stars = isFeatured ? skill.stars : skill.r;
     const install = isFeatured ? skill.install : skill.i;
@@ -489,7 +488,7 @@ function createSkillCard(skill, isFeatured = false, showFavoriteBtn = true) {
     const isListed = skill.tier === 'listed';
     const installCommand = isListed ? '' : getInstallCommand(install, branch);
     const isFavorite = state.favorites.includes(install);
-    const isOfficial = categoryCode === 'off' || categoryCode === 'official';
+    const isOfficial = skillSourceKind(skill, state.officialOwners, isFeatured) === 'official';
 
     const tagsHtml = tags.slice(0, 3).map(tag =>
         `<span class="skill-tag">#${escapeHtml(tag)}</span>`
@@ -500,7 +499,7 @@ function createSkillCard(skill, isFeatured = false, showFavoriteBtn = true) {
             <div class="skill-header">
                 <span class="skill-name">
                     ${skill.u ? `<a href="${escapeHtml(skill.u)}" onclick="event.stopPropagation()">${escapeHtml(name)}</a>` : escapeHtml(name)}
-                    ${isOfficial ? '<span class="official-badge" title="Official Anthropic Skill">✓</span>' : ''}
+                    ${isOfficial ? '<span class="official-badge" role="img" aria-label="Official source" title="Official source">✓</span>' : ''}
                 </span>
                 <div class="skill-header-right">
                     ${stars > 0 ? `<span class="skill-stars"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> ${stars.toLocaleString()}</span>` : ''}
@@ -575,7 +574,7 @@ async function showSkillDetail(card) {
     const isListed = skill.tier === 'listed';
     const installCommand = isListed ? '' : getInstallCommand(install, branch);
     const isFavorite = state.favorites.includes(install);
-    const isOfficial = skill.c === 'off';
+    const isOfficial = skillSourceKind(skill, state.officialOwners) === 'official';
 
     // Find similar skills based on tags
     const similarSkills = findSimilarSkills(skill, 4);
@@ -598,7 +597,7 @@ async function showSkillDetail(card) {
         <div class="modal-header-row">
             <h2>
                 ${escapeHtml(skill.n)}
-                ${isOfficial ? '<span class="official-badge" title="Official Anthropic Skill">✓</span>' : ''}
+                ${isOfficial ? '<span class="official-badge" role="img" aria-label="Official source" title="Official source">✓</span>' : ''}
             </h2>
             <button class="favorite-btn large ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)">
                 <svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>

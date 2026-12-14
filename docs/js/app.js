@@ -91,6 +91,7 @@ let state = {
     leaderboardRequestToken: 0,
     currentStarsFilter: '',
     currentSourceFilter: '',
+    officialOwners: null,
     currentTagFilters: [],
     categoryCache: {},
     taxonomy: null,
@@ -214,6 +215,8 @@ function normalizeSkillRecord(skill) {
         g: Array.isArray(skill.tags) ? skill.tags.slice(0, 5) : [],
         r: Number(skill.stars || 0),
         i: skill.install || skill.id || skill.name || '',
+        // Legacy display keys can look like a repo but do not establish its owner.
+        ...(!skill.install ? { missingInstall: true } : {}),
         b: skill.branch || 'main',
         u: skill.u || '',
         tier: skill.tier,
@@ -307,14 +310,31 @@ function updateSearchScopeDisplay() {
     elements.searchAllBtn.disabled = full;
 }
 
+function configureSourceFilter(stats) {
+    const owners = stats?.official_source_owners;
+    const valid = stats?.schema_version === 1 && Array.isArray(owners) && owners.length > 0 &&
+        owners.every(owner => typeof owner === 'string' && !/^local$/i.test(owner) &&
+            /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(owner));
+    state.officialOwners = valid ? new Set(owners.map(owner => owner.toLowerCase())) : null;
+    const filter = elements.sourceFilter;
+    filter.disabled = !valid;
+    const all = filter.options?.[0];
+    if (all) all.textContent = valid ? 'All Sources' : 'All Sources (filter unavailable)';
+    if (!valid) {
+        state.currentSourceFilter = '';
+        filter.value = '';
+    }
+}
+
 async function init() {
+    elements.sourceFilter.disabled = true;
     try {
         const [rawIndex, taxonomyData, featuredData, categoriesData, statsData, pluginsData] = await Promise.all([
             fetchJson(CONFIG.INDEX_URL),
             fetchJson(CONFIG.TAXONOMY_URL),
             fetch(CONFIG.FEATURED_URL).then(r => r.json()).catch(() => ({ skills: [] })),
             fetch(CONFIG.CATEGORIES_URL).then(r => r.json()).catch(() => ({ categories: [] })),
-            fetch(CONFIG.STATS_URL).then(r => r.json()).catch(() => ({})),
+            fetchJson(CONFIG.STATS_URL).catch(() => ({})),
             fetch(CONFIG.PLUGINS_URL).then(r => r.json()).catch(() => ({ plugins: [] }))
         ]);
 
@@ -326,6 +346,7 @@ async function init() {
         state.plugins = pluginsData.plugins || [];
         state.categories = categoriesData.categories || [];
         state.stats = statsData || {};
+        configureSourceFilter(state.stats);
 
         state.fuse = new Fuse(state.index.s, CONFIG.FUSE_OPTIONS);
 
@@ -585,9 +606,8 @@ function search(query) {
 
     document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
 
-    let results = state.fuse.search(state.currentQuery);
-
-    results = applyAllFilters(results);
+    const matches = state.fuse.search(state.currentQuery);
+    let results = applyAllFilters(matches);
 
     if (state.currentSort === 'stars') {
         results.sort((a, b) => (b.item.r || 0) - (a.item.r || 0));
@@ -609,7 +629,12 @@ function search(query) {
     if (results.length === 0) {
         elements.searchResults.classList.add('hidden');
         elements.loadMore.classList.add('hidden');
-        if (state.index.isLite && state.currentQuery.length >= CONFIG.FUSE_OPTIONS.minMatchCharLength) {
+        // A source filter hiding highlighted hits is not a reason to download every
+        // shard. Enter and Search all still explicitly expand to all matching copies.
+        const sourceFilteredHits = state.index.isLite && state.currentSourceFilter === 'community' &&
+            matches.length > 0 && applyAllFilters(matches, false).length > 0;
+        if (!sourceFilteredHits && state.index.isLite &&
+            state.currentQuery.length >= CONFIG.FUSE_OPTIONS.minMatchCharLength) {
             elements.emptyState.classList.add('hidden');
             void activateFullSearch();
         } else {
@@ -837,7 +862,7 @@ async function searchWithFiltersOnly() {
     }
 }
 
-function applyAllFilters(results) {
+function applyAllFilters(results, includeSource = true) {
     if (state.currentCategory) {
         results = results.filter(r => r.item.c === state.currentCategory);
     }
@@ -851,10 +876,8 @@ function applyAllFilters(results) {
         }
     }
 
-    if (state.currentSourceFilter) {
-        if (state.currentSourceFilter === 'community') {
-            results = results.filter(r => r.item.c !== 'off');
-        }
+    if (includeSource && state.currentSourceFilter === 'community' && state.officialOwners) {
+        results = results.filter(r => skillSourceKind(r.item, state.officialOwners) === 'community');
     }
 
     if (state.currentTagFilters.length > 0) {
