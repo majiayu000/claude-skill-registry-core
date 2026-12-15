@@ -22,7 +22,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 const nodes = new Map();
 const alerts = [];
 const button = '.submit-comment-btn';
-let click, stars;
+let click, stars, rendered;
 
 function element(install = '') {
     const classes = new Set();
@@ -39,6 +39,9 @@ function element(install = '') {
 // Replacing modal-body replaces its child controls, including on a same-skill reopen.
 const body = {
     set innerHTML(markup) {
+        rendered = markup;
+        nodes.clear();
+        if (!markup.includes('class="submit-comment-btn"')) return;
         const [, install] = markup.match(/class="submit-comment-btn" data-install="([^"]+)"/);
         for (const id of ['like-btn', 'like-count', 'comment-count-display', 'comments-list',
                           'comment-nickname', 'comment-content', button]) {
@@ -82,6 +85,21 @@ function post(text) {
 }
 
 (async () => {
+    // The optional community script may fail while catalog search still works.
+    delete context.window.SkillsDB;
+    await open('a');
+    await turn();
+    assert.match(rendered, /Likes and comments are unavailable/);
+    assert.doesNotMatch(rendered, /Loading comments|id="like-btn"|id="comment-content"|submit-comment-btn/);
+    assert.match(rendered, /View on GitHub/);
+    assert.match(rendered, /favorite-btn large/);
+
+    context.window.SkillsDB = db;
+    await open('a');
+    await turn();
+    assert.doesNotMatch(rendered, /Likes and comments are unavailable/);
+    assert.match(node('comments-list').innerHTML, /acme\/a/);
+
     const {getSkillStats, getComments, addComment} = db;
     const stats = deferred();
     db.getSkillStats = () => stats.promise;

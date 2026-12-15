@@ -604,6 +604,8 @@ async function showSkillDetail(card) {
     ` : '';
 
     communityView = { rating: 0 };
+    // An unavailable community client must not leave a live-looking form.
+    const hasCommunity = Boolean(globalThis.window?.SkillsDB);
     elements.modalBody.innerHTML = `
         <div class="modal-header-row">
             <h2>
@@ -626,14 +628,14 @@ async function showSkillDetail(card) {
 
         ${tagsHtml ? `<div style="margin-bottom: 1rem;">${tagsHtml}</div>` : ''}
 
-        <!-- Community Stats -->
+        ${hasCommunity ? `<!-- Community Stats -->
         <div class="community-stats" id="community-stats-${escapeHtml(install).replace(/[^a-zA-Z0-9]/g, '-')}">
             <button class="like-btn" id="like-btn" data-install="${escapeHtml(install)}" onclick="handleLike(event)">
                 <span class="like-icon" aria-hidden="true"><svg class="ic"><use href="#i-thumb"/></svg></span>
                 <span class="like-count" id="like-count">0</span>
             </button>
             <span class="comment-count" id="comment-count-display">0 comments</span>
-        </div>
+        </div>` : ''}
 
         <div style="margin-top: 1.5rem;">
             <strong>${isListed ? 'Upstream source:' : 'Install:'}</strong>
@@ -652,7 +654,7 @@ async function showSkillDetail(card) {
 
         ${similarHtml}
 
-        <!-- Comments Section -->
+        ${hasCommunity ? `<!-- Comments Section -->
         <div class="comments-section">
             <h4>Comments</h4>
             <div class="comment-form">
@@ -670,14 +672,14 @@ async function showSkillDetail(card) {
             <div class="comments-list" id="comments-list">
                 <div class="loading-comments">Loading comments...</div>
             </div>
-        </div>
+        </div>` : '<p role="status">Likes and comments are unavailable. Reload the page to try again.</p>'}
     `;
 
     elements.modal.classList.remove('hidden');
     if (!isListed) loadSkillSourceCopies(skill);
 
     // Load community stats and comments
-    loadCommunityData(install);
+    if (hasCommunity) loadCommunityData(install);
 }
 
 async function loadSkillSourceCopies(skill) {
