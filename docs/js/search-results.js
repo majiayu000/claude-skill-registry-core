@@ -89,6 +89,9 @@ async function searchFullCatalog(query, startTime) {
 }
 
 function showMatches(matches, startTime, preview = false) {
+    // search() resets paging for each new query or filter. Keep any pages
+    // opened during this scan's name preview when the final ranking arrives.
+    const pageSize = Math.max(CONFIG.PAGE_SIZE, state.displayedCount);
     state.displayedCount = 0;
     let results = applyAllFilters(matches);
 
@@ -132,6 +135,6 @@ function showMatches(matches, startTime, preview = false) {
         }
     } else {
         elements.emptyState.classList.add('hidden');
-        displayResults();
+        displayResults({ pageSize });
     }
 }
