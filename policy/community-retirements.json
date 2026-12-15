@@ -229,5 +229,133 @@
     "reason": "At mrgoonie/claudekit-skills@80113d86bc4407f105af40a2c4ea58194f7c370a, skills/sequential-thinking/SKILL.md is absent. The same skill already appears in the public search index at .claude/skills/sequential-thinking/SKILL.md. Retire only the obsolete source row and retain all archives.",
     "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
     "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "typo3-testing",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/typo3-testing",
+      "description": "Manage TYPO3 extension tests",
+      "category": "testing",
+      "tags": [
+        "typo3",
+        "testing",
+        "cms"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/typo3-testing-skill at skills/typo3-testing/SKILL.md (verified at d122f3e0f9c6d460e6689f19dec771a7a6cfcbcd). The existing indexed path netresearch/typo3-testing-skill/skills/typo3-testing/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "typo3-extension-upgrade",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/typo3-extension-upgrade",
+      "description": "Systematic extension upgrades to newer TYPO3 LTS versions",
+      "category": "development",
+      "tags": [
+        "typo3",
+        "upgrade",
+        "lts"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/typo3-extension-upgrade-skill at skills/typo3-extension-upgrade/SKILL.md (verified at a9e6ee139e7b117ae338eb6d6c3405c8f3fba0f6). The existing indexed path netresearch/typo3-extension-upgrade-skill/skills/typo3-extension-upgrade/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "git-workflow",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/git-workflow",
+      "description": "Git branching strategies and Conventional Commits",
+      "category": "development",
+      "tags": [
+        "git",
+        "branching",
+        "conventional-commits"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/git-workflow-skill at skills/git-workflow/SKILL.md (verified at 713a175758fd8e1d383390a33d2eab6f37b0aa98). The existing indexed path netresearch/git-workflow-skill/skills/git-workflow/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "github-project",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/github-project",
+      "description": "GitHub repository setup and platform features",
+      "category": "development",
+      "tags": [
+        "github",
+        "repository",
+        "setup"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/github-project-skill at skills/github-project/SKILL.md (verified at 6a80895756f263bc55cad02aa339694b0ebe4676). The existing indexed path netresearch/github-project-skill/skills/github-project/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "enterprise-readiness",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/enterprise-readiness",
+      "description": "OpenSSF security assessment and compliance",
+      "category": "development",
+      "tags": [
+        "openssf",
+        "security",
+        "compliance",
+        "enterprise"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/enterprise-readiness-skill at skills/enterprise-readiness/SKILL.md (verified at cf3f701fd4ba9820180171cb087ad9379b609c1d). The existing indexed path netresearch/enterprise-readiness-skill/skills/enterprise-readiness/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "php-modernization",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/php-modernization",
+      "description": "PHP 8.x modernization and type safety",
+      "category": "development",
+      "tags": [
+        "php",
+        "modernization",
+        "php8",
+        "types"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/php-modernization-skill at skills/php-modernization/SKILL.md (verified at 7332de3fcc0f3d65234d6825dc1ad718b1b8263d). The existing indexed path netresearch/php-modernization-skill/skills/php-modernization/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
+  },
+  {
+    "entry": {
+      "name": "go-development",
+      "repo": "netresearch/claude-code-marketplace",
+      "path": "skills/go-development",
+      "description": "Production-grade Go development patterns",
+      "category": "development",
+      "tags": [
+        "go",
+        "golang",
+        "patterns"
+      ],
+      "stars": 0
+    },
+    "reason": "The old marketplace folder is absent at 2314b0f9a6ef68e19ae49055ff096ef7acb31ddc. The upstream marketplace now points to lufox-digital/go-development-skill at skills/go-development/SKILL.md (verified at a97f27a012383205a25c77ef3691a9e47f5e67b6). The existing indexed path netresearch/go-development-skill/skills/go-development/SKILL.md resolves to that repository. Retain the archive and the working listing.",
+    "decision_url": "https://github.com/majiayu000/claude-skill-registry-core/pull/537",
+    "archive_policy": "retain"
   }
 ]
