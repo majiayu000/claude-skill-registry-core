@@ -405,8 +405,8 @@ async function init() {
             if (state.startupInput === 'untouched' && initialQuery) {
                 if (!input.value) input.value = initialQuery;
                 search(input.value);
-            } else if (state.startupInput === 'elapsed' && input.value) {
-                search(input.value);
+            } else if (['elapsed', 'submitted'].includes(state.startupInput) && input.value) {
+                runInputSearch(input.value, state.startupInput === 'submitted');
             }
         }
 
@@ -688,31 +688,28 @@ function search(query) {
     }
 }
 
-// A later navigation or explicit query supersedes the pending keystroke.
-// Keep controls usable if a cached app-render.js predates cancel().
-const searchAfterTyping = debounce((e) => {
-    // If the timer wins the race, init will search the field once it is ready.
+// Replay the latest input after startup, preserving Enter's full-search intent.
+function runInputSearch(value, submitted = false) {
     if (!state.fuse) {
-        state.startupInput = 'elapsed';
+        state.startupInput = submitted ? 'submitted' : 'elapsed';
         return;
     }
-    search(e.target.value);
-}, CONFIG.DEBOUNCE_MS);
+    search(value);
+    if (submitted && state.index.isLite && state.currentQuery.length >= CONFIG.FUSE_OPTIONS.minMatchCharLength) {
+        void activateFullSearch();
+    }
+}
 
+const searchAfterTyping = debounce(e => runInputSearch(e.target.value), CONFIG.DEBOUNCE_MS);
 elements.searchInput.addEventListener('input', (e) => {
     if (!state.fuse) state.startupInput = 'debouncing';
     searchAfterTyping(e);
 });
 
 elements.searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        searchAfterTyping.cancel?.();
-        search(e.target.value);
-        // Fuzzy highlighted matches can hide an exact match elsewhere.
-        if (state.index.isLite && state.currentQuery.length >= CONFIG.FUSE_OPTIONS.minMatchCharLength) {
-            void activateFullSearch();
-        }
-    }
+    if (e.key !== 'Enter') return;
+    searchAfterTyping.cancel?.();
+    runInputSearch(e.target.value, true);
 });
 
 elements.categoryFilter.addEventListener('change', (e) => {
