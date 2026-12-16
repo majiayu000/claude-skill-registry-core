@@ -467,9 +467,22 @@ function toggleFavorite(event, install) {
         }
     }
 
-    // Update favorites view if currently showing
+    // Rerendering removes the focused heart. Follow its old position only
+    // for a removal from the list itself, never a toggle in the dialog.
     if (state.currentView === 'favorites') {
+        const list = elements.favoritesList;
+        const selector = '.favorite-btn[data-install]';
+        const position = document.activeElement === event.currentTarget
+            ? Array.from(list.querySelectorAll(selector)).indexOf(event.currentTarget)
+            : -1;
         showFavorites();
+        if (position !== -1) {
+            // An empty list is hidden but can retain its old children.
+            const hearts = state.favorites.length ? list.querySelectorAll(selector) : [];
+            const target = hearts[Math.min(position, hearts.length - 1)] ||
+                elements.navTabs.querySelector('[data-view="favorites"]');
+            target?.focus();
+        }
     }
 }
 
