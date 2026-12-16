@@ -719,6 +719,10 @@ async function loadSkillSourceCopies(skill) {
     }
 }
 
+function commentsShown(comments) {
+    return `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'} shown`;
+}
+
 // Load community data (stats + comments)
 async function loadCommunityData(install) {
     if (!window.SkillsDB) return;
@@ -748,6 +752,12 @@ async function loadCommunityData(install) {
         // Load comments
         const comments = await window.SkillsDB.getComments(install);
         if (view !== communityView || view.commentsUpdated) return;
+        // A page may arrive after a stale statistics snapshot, or after the
+        // statistics client returned its zero fallback. It is not a total.
+        if (Array.isArray(comments) && comments.length > view.commentCount) {
+            view.pageCountOnly = true;
+            if (commentCountDisplay) commentCountDisplay.textContent = commentsShown(comments);
+        }
         renderComments(comments);
 
     } catch (error) {
@@ -847,7 +857,11 @@ async function handleSubmitComment(event) {
             view.commentCount = Math.max(count, comments?.length || 1);
             const commentCountDisplay = document.getElementById('comment-count-display');
             if (commentCountDisplay) {
-                commentCountDisplay.textContent = `${view.commentCount} comments`;
+                // Do not turn a known partial count into an exact total after posting.
+                if (comments?.length > count) view.pageCountOnly = true;
+                commentCountDisplay.textContent = view.pageCountOnly
+                    ? (comments?.length ? commentsShown(comments) : 'Comment posted')
+                    : `${view.commentCount} comments`;
             }
         } else {
             alert('Failed to post comment. Please try again.');

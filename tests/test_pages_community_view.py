@@ -145,6 +145,25 @@ function post(text) {
         assert.equal(stars.filter(s => s.classList.contains('active')).length, 0);
     }
 
+    // A failed stats read falls back to zero even when the page succeeds.
+    // The page is capped at 20, so it does not prove the exact total.
+    db.getSkillStats = async () => ({ comments_count: 0 });
+    db.getComments = async () => Array.from({ length: 20 }, (_, i) =>
+        ({ content: 'note ' + i, nickname: 'Test', created_at: '2026-12-01' }));
+    db.addComment = addComment;
+    await open('a');
+    await turn();
+    assert.equal(node('comment-count-display').textContent, '20 comments shown');
+    assert.match(node('comments-list').innerHTML, /note 19/);
+    await post('accepted');
+    assert.equal(node('comment-count-display').textContent, '20 comments shown');
+    db.getSkillStats = async () => ({ comments_count: 41 });
+    await open('b');
+    await turn();
+    assert.equal(node('comment-count-display').textContent, '41 comments');
+    db.getSkillStats = getSkillStats;
+    db.getComments = getComments;
+
     // The opening read may finish after a write to the same detail.
     const opening = deferred();
     const writing = deferred();
