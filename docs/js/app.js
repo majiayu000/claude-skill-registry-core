@@ -796,6 +796,26 @@ document.addEventListener('keydown', (e) => {
         return;
     }
 
+    if (e.key === 'Tab' && !elements.modal.classList.contains('hidden')) {
+        // Matching sources can arrive later and Post is disabled while saving.
+        // Recheck the edges on every Tab; leave ordinary movement to the browser.
+        const controls = [...elements.modal.querySelectorAll(
+            'a[href], button, input, select, textarea, [tabindex]'
+        )];
+        const canTab = el => el.tabIndex >= 0 && !el.matches(':disabled') &&
+            !el.closest('[inert]') && el.getClientRects().length > 0 &&
+            window.getComputedStyle(el).visibility === 'visible';
+        const first = controls.find(canTab);
+        if (!first) return;
+        const last = controls.reverse().find(canTab);
+        const current = document.activeElement;
+        if (current === (e.shiftKey ? first : last) || !controls.includes(current) || !canTab(current)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        }
+        return;
+    }
+
     if (e.key !== '/' && e.key !== 'r') return;
     if (!elements.modal.classList.contains('hidden')) return;
     const target = e.target || document.activeElement;
