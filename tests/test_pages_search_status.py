@@ -30,6 +30,8 @@ class SearchStatusTests(unittest.TestCase):
         search = next(a for _, a in parsed.elements if a.get("id") == "search-input")
         self.assertIn("search-scope", search.get("aria-describedby", "").split())
         self.assertTrue(any(a.get("id") == "search-scope" for _, a in parsed.elements))
+        for tag, element_id in (("h3", "empty-search-heading"), ("p", "empty-search-advice")):
+            self.assertEqual(sum(t == tag and a.get("id") == element_id for t, a in parsed.elements), 1)
         shortcuts = [(tag, attrs) for tag, attrs in parsed.elements if "data-query" in attrs]
         self.assertTrue(shortcuts)
         for tag, attrs in shortcuts:
@@ -102,6 +104,10 @@ vm.runInContext(`
     }}] };
 `, context);
 context.updateRegistryCountDisplay();
+const heading = node('empty-search-heading');
+const advice = node('empty-search-advice');
+assert.strictEqual(heading.textContent, 'No matches in highlights');
+assert(advice.textContent.includes('Search all'));
 assert.strictEqual(node('search-scope').textContent,
     'Searching 2 highlighted of 10 source entries');
 context.search('review');
@@ -139,11 +145,15 @@ assert(node('empty-state').classList.contains('hidden'));
 
     context.loadFullSearchIndex = async () => { throw Error('offline'); };
     const failed = context.activateFullSearch();
+    assert.strictEqual(heading.textContent, 'Checking the full catalog…');
+    assert(!advice.textContent.includes('Search all'));
     assert.strictEqual(node('search-scope').textContent,
         'Loading the complete offline search index…');
     await failed;
     assert.strictEqual(node('search-scope').textContent, 'Full search failed: offline');
     assert.strictEqual(node('search-all-btn').disabled, false);
+    assert.strictEqual(heading.textContent, 'Full search unavailable');
+    assert(advice.textContent.includes('Retry Search all'));
 
     context.loadFullSearchIndex = async () => ({ s: [], isLite: false, t: 10 });
     context.Fuse = function () { this.search = () => []; };
@@ -151,6 +161,9 @@ assert(node('empty-state').classList.contains('hidden'));
     assert.strictEqual(node('search-scope').textContent, 'Searching all 10 source entries');
     assert.strictEqual(node('result-count').textContent, '0 results');
     assert.strictEqual(node('search-all-btn').disabled, true);
+    assert(!node('empty-state').classList.contains('hidden'));
+    assert.strictEqual(heading.textContent, 'No skills found');
+    assert(!advice.textContent.includes('Search all'));
 
     // A native button supplies a single click for pointer or keyboard activation.
     const queries = [];
