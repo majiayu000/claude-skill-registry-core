@@ -268,9 +268,32 @@
             globalScope.showSkillDetail = trackedShowSkillDetail;
         }
 
-        globalScope.document.addEventListener('DOMContentLoaded', installDetailTrackingHook, {
-            once: true
-        });
+        // Record the state that this toggle produced before a later click
+        // can flip the same heart again or overtake it in the study log.
+        function installFavoriteTrackingHook() {
+            const original = globalScope.toggleFavorite;
+            if (typeof original !== 'function' || original.__registryStudyWrapped) return;
+            function trackedToggleFavorite(event, install) {
+                const button = event.currentTarget;
+                const result = original.apply(this, arguments);
+                const path = install || button.getAttribute('data-install');
+                if (typeof path === 'string' && path.trim()) {
+                    recorder.track('favorite_toggled', {
+                        skill_install: path,
+                        selected: button.classList.contains('active')
+                    });
+                }
+                return result;
+            }
+
+            trackedToggleFavorite.__registryStudyWrapped = true;
+            globalScope.toggleFavorite = trackedToggleFavorite;
+        }
+
+        globalScope.document.addEventListener('DOMContentLoaded', () => {
+            installDetailTrackingHook();
+            installFavoriteTrackingHook();
+        }, { once: true });
 
         globalScope.document.addEventListener('input', event => {
             if (event.target.id !== 'search-input') return;
@@ -306,18 +329,6 @@
 
             if (target.closest('#search-all-btn')) {
                 recorder.track('full_search_requested');
-                return;
-            }
-
-            const favoriteButton = target.closest('.favorite-btn');
-            if (favoriteButton) {
-                const install = installFromTarget(favoriteButton);
-                globalScope.setTimeout(() => {
-                    recorder.track('favorite_toggled', {
-                        skill_install: install,
-                        selected: favoriteButton.classList.contains('active')
-                    });
-                }, 0);
                 return;
             }
 
