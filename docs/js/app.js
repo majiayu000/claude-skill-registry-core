@@ -781,18 +781,13 @@ elements.quickTags.addEventListener('click', (e) => {
     }
 });
 
-elements.modalClose.addEventListener('click', () => {
-    elements.modal.classList.add('hidden');
-});
-
-elements.modal.querySelector('.modal-backdrop').addEventListener('click', () => {
-    elements.modal.classList.add('hidden');
-});
+elements.modalClose.addEventListener('click', closeSkillDetail);
+elements.modal.querySelector('.modal-backdrop').addEventListener('click', closeSkillDetail);
 
 document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
-        elements.modal.classList.add('hidden');
+        closeSkillDetail();
         return;
     }
 

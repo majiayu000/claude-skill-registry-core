@@ -1164,6 +1164,21 @@ input, select, textarea {
     color: var(--accent-hover);
 }
 
+.skill-details {
+    padding: 3px 5px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--accent-hover);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.skill-details:hover,
+.skill-details:focus-visible {
+    text-decoration: underline;
+}
+
 .official-badge {
     display: inline-grid;
     place-items: center;
@@ -1830,6 +1845,8 @@ input, select, textarea {
 
 .similar-card {
     display: flex;
+    min-width: 0;
+    text-align: left;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
