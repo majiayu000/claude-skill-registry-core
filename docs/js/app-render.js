@@ -672,6 +672,7 @@ async function showSkillDetail(card) {
                     <span class="rating-star" data-rating="3">☆</span>
                     <span class="rating-star" data-rating="4">☆</span>
                     <span class="rating-star" data-rating="5">☆</span>
+                    <button type="button" class="btn clear-rating">Clear rating</button>
                 </div>
                 <textarea id="comment-content" placeholder="Share your thoughts about this skill..." maxlength="500"></textarea>
                 <button class="submit-comment-btn" data-install="${escapeHtml(install)}" onclick="handleSubmitComment(event)">Post Comment</button>
@@ -781,7 +782,10 @@ async function handleLike(event) {
 
 // Handle rating click
 document.addEventListener('click', (e) => {
-    if (e.target.classList.contains('rating-star')) {
+    if (e.target.classList.contains('clear-rating')) {
+        communityView.rating = 0;
+        updateRatingDisplay(0);
+    } else if (e.target.classList.contains('rating-star')) {
         const rating = parseInt(e.target.dataset.rating);
         communityView.rating = rating;
         updateRatingDisplay(rating);
