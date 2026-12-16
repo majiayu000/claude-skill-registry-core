@@ -323,6 +323,37 @@ documentHandlers.click({ target: pluginCopyTarget });
     ['skill_detail_opened', 'owner/normal'],
     ['github_opened', 'owner/normal']
   ]);
+  // Start remains available while Finish & copy is waiting for the browser.
+  // Even repeated mock session IDs must not let an old result change the status.
+  const copies = [];
+  fakeWindow.navigator.clipboard.writeText = text => new Promise((resolve, reject) => {
+    copies.push({ text, resolve, reject });
+  });
+  const status = controls['study-status'];
+  study.track('full_search_requested');
+  const old = controls['study-finish'].listeners.click();
+  controls['study-start'].listeners.click();
+  const recording = status.textContent;
+  copies[0].resolve();
+  await old;
+  assert.strictEqual(status.textContent, recording);
+  assert.strictEqual(study.isActive(), true);
+  assert.strictEqual(controls['study-download'].disabled, true);
+
+  const previous = controls['study-finish'].listeners.click();
+  controls['study-start'].listeners.click();
+  const latest = controls['study-finish'].listeners.click();
+  copies[2].resolve();
+  await latest;
+  assert.strictEqual(status.textContent, 'Study finished. Summary copied to the clipboard.');
+  copies[1].reject(new Error('Delayed rejection'));
+  await previous;
+  assert.strictEqual(status.textContent, 'Study finished. Summary copied to the clipboard.');
+  assert.strictEqual(controls['study-download'].disabled, false);
+  assert.strictEqual(copies.length, 3);
+  assert.strictEqual(JSON.parse(copies[0].text).events.length > 0, true);
+  assert.strictEqual(JSON.parse(copies[2].text).events.length, 0);
+
   console.log(JSON.stringify(summary));
 })().catch(error => {
   console.error(error);

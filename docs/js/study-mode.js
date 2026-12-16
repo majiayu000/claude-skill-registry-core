@@ -338,7 +338,10 @@
 
         }, true);
 
+        // A new study or a download can supersede an unfinished clipboard write.
+        let controlsRevision = 0;
         function refreshControls(message) {
+            controlsRevision += 1;
             const active = recorder.isActive();
             startButton.disabled = active;
             finishButton.disabled = !active;
@@ -370,10 +373,13 @@
         finishButton.addEventListener('click', async () => {
             recorder.finish();
             refreshControls('Study finished. Copying the summary…');
+            const revision = controlsRevision;
             try {
                 await globalScope.navigator.clipboard.writeText(serializeSummary());
+                if (revision !== controlsRevision) return;
                 refreshControls('Study finished. Summary copied to the clipboard.');
             } catch (error) {
+                if (revision !== controlsRevision) return;
                 console.error('Unable to copy study summary:', error);
                 refreshControls('Study finished, but copying failed. Use Download JSON instead.');
             }
