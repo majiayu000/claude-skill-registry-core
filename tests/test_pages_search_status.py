@@ -23,6 +23,8 @@ class SearchStatusTests(unittest.TestCase):
         count = next(attrs for _, attrs in parsed.elements if attrs.get("id") == "result-count")
         self.assertEqual(count.get("role"), "status")
         self.assertEqual(count.get("aria-atomic"), "true")
+        views = [a for tag, a in parsed.elements if tag == "button" and "nav-tab" in a.get("class", "").split()]
+        self.assertEqual([a["data-view"] for a in views if a.get("aria-current") == "true"], ["featured"])
         scope = next(
             attrs for _, attrs in parsed.elements if attrs.get("class") == "search-scope-row"
         )
@@ -70,6 +72,22 @@ const node = id => {
     if (!nodes.has(id)) nodes.set(id, element());
     return nodes.get(id);
 };
+const views = ['featured', 'leaderboard', 'stats', 'plugins', 'favorites'].map(view => {
+    const button = element();
+    button.dataset.view = view;
+    const attrs = new Map();
+    button.setAttribute = (key, value) => attrs.set(key, value);
+    button.removeAttribute = key => attrs.delete(key);
+    button.getAttribute = key => attrs.get(key);
+    return button;
+});
+function assertCurrent(view) {
+    for (const button of views) {
+        const current = button.dataset.view === view;
+        assert.strictEqual(button.classList.contains('active'), current);
+        assert.strictEqual(button.getAttribute('aria-current'), current ? 'true' : undefined);
+    }
+}
 const shortcut = element();
 shortcut.classList.add('tag');
 shortcut.dataset.query = 'python';
@@ -78,7 +96,8 @@ const context = {
     URLSearchParams,
     document: {
         getElementById: node, querySelector: () => element(),
-        querySelectorAll: selector => selector === '#quick-tags button[data-query]' ? [shortcut] : [],
+        querySelectorAll: selector => selector === '.nav-tab' ? views :
+            selector === '#quick-tags button[data-query]' ? [shortcut] : [],
         addEventListener() {}, createElement: () => element(), documentElement: element()
     },
     localStorage: { getItem: () => null },
@@ -169,9 +188,17 @@ assert(node('empty-state').classList.contains('hidden'));
     assert.deepStrictEqual(queries, ['python']);
     assert.strictEqual(node('result-count').textContent, '0 results');
     openTab('favorites');
+    assertCurrent('favorites');
     assert(node('stats-bar').classList.contains('hidden'));
     openTab('featured');
+    assertCurrent('featured');
     assertFeaturedStatus();
+    context.search('python');
+    assertCurrent(null);
+    openTab('favorites');
+    assertCurrent('favorites');
+    await context.searchWithFiltersOnly();
+    assertCurrent(null);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
             cwd=ROOT,
