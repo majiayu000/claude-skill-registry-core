@@ -124,6 +124,7 @@ const elements = {
     leaderboardList: document.getElementById('leaderboard-list'),
     leaderboardCategory: document.getElementById('leaderboard-category'),
     leaderboardStatus: document.getElementById('leaderboard-status'),
+    leaderboardRetry: document.getElementById('leaderboard-retry-btn'),
     statsSection: document.getElementById('stats-section'),
     pluginsSection: document.getElementById('plugins-section'),
     pluginsList: document.getElementById('plugins-list'),
@@ -766,6 +767,15 @@ elements.pluginsList.addEventListener('click', event => {
 
 elements.leaderboardCategory.addEventListener('change', (e) => {
     showLeaderboard(e.target.value);
+});
+
+elements.leaderboardRetry?.addEventListener('click', e => {
+    const retry = e.currentTarget;
+    if (state.currentView !== 'leaderboard' || retry.classList.contains('hidden')
+        || !elements.leaderboardCategory.value) return;
+    // A keyboard user should keep a working focus target when the button hides.
+    if (document.activeElement === retry) elements.leaderboardCategory.focus();
+    return showLeaderboard();
 });
 
 elements.randomBtn.addEventListener('click', showRandomSkill);

@@ -173,10 +173,15 @@ responses.set('search-index-lite.json', {
 
   categoryManifest.part_strategy = 'invalid';
   state.categoryCache = {};
+  let retryVisible = false;
   const failedElements = {
     leaderboardSection: { classList: { remove() {} } },
     leaderboardList: { innerHTML: 'must be cleared' },
-    leaderboardStatus: { textContent: '' }
+    leaderboardStatus: { textContent: '' },
+    leaderboardRetry: { classList: {
+      add(key) { assert.strictEqual(key, 'hidden'); retryVisible = false; },
+      remove(key) { assert.strictEqual(key, 'hidden'); retryVisible = true; }
+    } }
   };
   const failedRunner = new Function(
     'state', 'elements', 'CONFIG', 'normalizeSkillRecord', 'loadCategoryLeaderboardSkills',
@@ -186,7 +191,8 @@ responses.set('search-index-lite.json', {
   const invalidManifestStart = requests.length;
   await failedRunner('dev');
   assert.strictEqual(failedElements.leaderboardList.innerHTML, '');
-  assert.match(failedElements.leaderboardStatus.textContent, /load failed.*retry/i);
+  assert.match(failedElements.leaderboardStatus.textContent, /load failed.*use retry ranking/i);
+  assert.strictEqual(retryVisible, true, 'offer an explicit retry for the selected category');
   assert.deepStrictEqual(requests.slice(invalidManifestStart), [
     'categories/development/manifest.json'
   ]);
