@@ -36,9 +36,12 @@ async function start(raw, fault = '') {
     function node(name) {
         if (!nodes.has(name)) {
             const classes = new Set();
+            const attrs = new Map([['data-install', id]]);
             nodes.set(name, {
-                listeners: {}, value: '', innerHTML: '', setAttribute() {}, removeAttribute() {},
-                querySelector: node, getAttribute: key => key === 'data-install' ? id : null,
+                listeners: {}, value: '', innerHTML: '',
+                setAttribute(key, value) { attrs.set(key, String(value)); },
+                removeAttribute(key) { attrs.delete(key); },
+                querySelector: node, getAttribute: key => attrs.get(key) ?? null,
                 addEventListener(event, fn) { this.listeners[event] = fn; },
                 classList: {
                     add: key => classes.add(key), remove: key => classes.delete(key),
@@ -117,7 +120,17 @@ async function start(raw, fault = '') {
     await context.showSkillDetail({ dataset: { install: id } });
     assert.match(node('modal-body').innerHTML, /class="favorite-btn large [^"]*" data-install="acme\/demo\/Review Kit"/);
     const modal = node('modal-heart'), card = node('result-heart'), other = node('other-heart');
-    other.getAttribute = () => id + ' Plus';
+    const markup = [...node('modal-body').innerHTML.matchAll(/<button[^>]*class="favorite-btn[^"]*"[^>]*>/g)][0][0];
+    const label = 'Favorite Review (acme/demo/Review Kit)';
+    assert(markup.includes('aria-label="' + label + '"'));
+    assert(markup.includes('aria-pressed="false"'));
+    assert(node('search-results').innerHTML.includes('aria-label="' + label + '" aria-pressed="false"'));
+    assert(saved.node('search-results').innerHTML.includes('aria-label="' + label + '" aria-pressed="true"'));
+    for (const heart of [modal, card, other]) {
+        heart.setAttribute('aria-label', label);
+        heart.setAttribute('aria-pressed', 'false');
+    }
+    other.setAttribute('data-install', id + ' Plus');
     context.document.querySelectorAll = selector =>
         selector === '.favorite-btn[data-install]' ? [card, modal, other] : [];
     context.toggleFavorite({ currentTarget: modal, stopPropagation() {} });
@@ -125,9 +138,16 @@ async function start(raw, fault = '') {
     assert(card.classList.contains('active'), 'the covered card must reflect the modal action');
     assert.equal(card.title, 'Remove from favorites');
     assert(!other.classList.contains('active'));
+    assert.equal(modal.getAttribute('aria-pressed'), 'true');
+    assert.equal(card.getAttribute('aria-pressed'), 'true');
+    assert.equal(other.getAttribute('aria-pressed'), 'false');
     context.toggleFavorite({ currentTarget: card, stopPropagation() {} });
     assert(!modal.classList.contains('active'));
     assert.equal(modal.title, 'Add to favorites');
+    for (const heart of [modal, card]) {
+        assert.equal(heart.getAttribute('aria-pressed'), 'false');
+        assert.equal(heart.getAttribute('aria-label'), label);
+    }
     assert.deepEqual(modalCase.writes, [
         ['skillFavorites', JSON.stringify([id])], ['skillFavorites', '[]']
     ]);

@@ -100,7 +100,8 @@ function createLeaderboardCard(skill, rank) {
                 <div class="leaderboard-meta">
                     <span class="skill-category">${escapeHtml(category)}</span>
                     ${skill.tier === 'listed' ? '<span>Listed only · Not archived or verified</span>' : ''}
-                    <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
+                    <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}"
+                            aria-label="${favoriteLabel(name, install)}" aria-pressed="${isFavorite}">
                         <svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>
                     </button>
                 </div>
@@ -432,6 +433,11 @@ function showFavorites() {
     }).join('');
 }
 
+function favoriteLabel(name, install) {
+    const title = name && name !== install ? `${name} (${install})` : install;
+    return escapeHtml(`Favorite ${title}`);
+}
+
 // Toggle favorite
 function toggleFavorite(event, install) {
     event.stopPropagation();
@@ -459,6 +465,11 @@ function toggleFavorite(event, install) {
     const updateButton = button => {
         button.classList.toggle('active', isFavorite);
         button.title = isFavorite ? 'Remove from favorites' : 'Add to favorites';
+        // Unresolved rows remain remove-only buttons with their own action label.
+        const pressed = button.getAttribute('aria-pressed');
+        if (pressed === 'true' || pressed === 'false') {
+            button.setAttribute('aria-pressed', String(isFavorite));
+        }
     };
     updateButton(event.currentTarget);
     for (const button of document.querySelectorAll('.favorite-btn[data-install]')) {
@@ -515,7 +526,8 @@ function createSkillCard(skill, isFeatured = false, showFavoriteBtn = true) {
                 <div class="skill-header-right">
                     ${stars > 0 ? `<span class="skill-stars"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> ${stars.toLocaleString()}</span>` : ''}
                     ${showFavoriteBtn ? `
-                        <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
+                        <button class="favorite-btn ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}"
+                                aria-label="${favoriteLabel(name, install)}" aria-pressed="${isFavorite}">
                             <svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>
                         </button>
                     ` : ''}
@@ -610,7 +622,8 @@ async function showSkillDetail(card) {
                 ${escapeHtml(skill.n)}
                 ${isOfficial ? '<span class="official-badge" role="img" aria-label="Official source" title="Official source">✓</span>' : ''}
             </h2>
-            <button class="favorite-btn large ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
+            <button class="favorite-btn large ${isFavorite ? 'active' : ''}" data-install="${escapeHtml(install)}" onclick="toggleFavorite(event)" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}"
+                    aria-label="${favoriteLabel(skill.n, install)}" aria-pressed="${isFavorite}">
                 <svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg>
             </button>
         </div>
