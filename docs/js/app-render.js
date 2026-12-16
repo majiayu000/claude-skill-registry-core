@@ -710,6 +710,16 @@ async function loadSkillSourceCopies(skill) {
     }
 }
 
+// Keep a failed read distinct from an empty page, without changing the
+// default paging or the fallback for other callers of SkillsDB.getComments.
+async function readDetailComments(install) {
+    try {
+        return await window.SkillsDB.getComments(install, undefined, undefined, { reportFailure: true });
+    } catch {
+        return null;
+    }
+}
+
 // Load community data (stats + comments)
 async function loadCommunityData(install) {
     if (!window.SkillsDB) return;
@@ -737,7 +747,7 @@ async function loadCommunityData(install) {
         }
 
         // Load comments
-        const comments = await window.SkillsDB.getComments(install);
+        const comments = await readDetailComments(install);
         if (view !== communityView || view.commentsUpdated) return;
         renderComments(comments);
 
@@ -827,12 +837,12 @@ async function handleSubmitComment(event) {
             // If the opening stats are still pending, read the total after the
             // write instead of adding one to a placeholder (or a paged list).
             const [{ value: comments }, { value: stats }] = await Promise.allSettled([
-                window.SkillsDB.getComments(install),
+                readDetailComments(install),
                 view.commentCount === undefined ? window.SkillsDB.getSkillStats(install) : null
             ]);
             if (view !== communityView) return;
             // A failed refresh must not report the successful post as failed.
-            if (comments) renderComments(comments);
+            renderComments(comments, true);
             const count = view.commentCount === undefined
                 ? Number(stats?.comments_count || 0) : view.commentCount + 1;
             view.commentCount = Math.max(count, comments?.length || 1);
@@ -854,11 +864,24 @@ async function handleSubmitComment(event) {
 }
 
 // Render comments
-function renderComments(comments) {
+function renderComments(comments, posted = false) {
     const commentsList = document.getElementById('comments-list');
     if (!commentsList) return;
 
-    if (!comments || comments.length === 0) {
+    if (!Array.isArray(comments) || (posted && comments.length === 0)) {
+        const message = posted
+            ? 'Comment posted. Reopen this skill to refresh the comments.'
+            : 'Could not load comments. Reopen this skill to try again.';
+        commentsList.innerHTML = `<div class="no-comments" role="status">${message}</div>`;
+        return;
+    }
+
+    if (comments.length === 0 && communityView.commentCount > 0) {
+        commentsList.innerHTML = '<div class="no-comments" role="status">No comments returned. Reopen this skill to refresh.</div>';
+        return;
+    }
+
+    if (comments.length === 0) {
         commentsList.innerHTML = '<div class="no-comments">No comments yet. Be the first to share your thoughts!</div>';
         return;
     }
