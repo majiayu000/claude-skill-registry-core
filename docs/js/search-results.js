@@ -84,8 +84,39 @@ async function searchFullCatalog(query, startTime) {
     }
     // Stable sort retains original source order for equal scores across slices.
     matches.sort((a, b) => a.score - b.score);
+    // The same search replaces its name preview after the last yield.
+    const restoreFocus = captureRankedResultFocus();
     showMatches(matches, startTime);
+    restoreFocus?.();
     return true;
+}
+
+function captureRankedResultFocus() {
+    const doc = globalThis.document;
+    const focused = doc?.activeElement;
+    const list = doc?.getElementById?.('search-results');
+    const previous = focused?.closest?.('.skill-card');
+    if (!previous || !list?.contains?.(previous)) return null;
+
+    const selectors = ['button.favorite-btn', 'button.copy-btn', 'button.skill-details',
+        '.skill-name a[href]', '.skill-install a[href]'];
+    const selector = focused === previous ? null
+        : selectors.find(key => previous.querySelector(key) === focused);
+    if (selector === undefined) return null;
+    const { install, branch } = previous.dataset;
+    const href = focused.getAttribute('href');
+
+    return () => {
+        if (list.classList.contains('hidden') || list.contains(focused)) return;
+        if (doc.activeElement && doc.activeElement !== doc.body && doc.activeElement !== focused) return;
+        // Match the exact source and branch, not the result's rank or name.
+        const card = [...list.querySelectorAll('.skill-card')].find(item =>
+            item.dataset.install === install && item.dataset.branch === branch);
+        const target = selector ? card?.querySelector(selector) : card;
+        if (!target || target.disabled || target.getAttribute('href') !== href) return;
+        if (!selector) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+    };
 }
 
 function showMatches(matches, startTime, preview = false) {
