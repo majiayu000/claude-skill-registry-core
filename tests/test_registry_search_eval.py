@@ -34,6 +34,12 @@ assert.equal(result.lite.recallAt10,1/3);
 assert.equal(result.full.recallAt10,2/3);
 assert.equal(result.full.fullCoverageAt10,false);
 assert.equal(scoreCase(items.slice(0,2),[A],[A,M],[A],[M,A]).full.fullCoverageAt10,true);
+// Repository-case-normalized duplicate keys can survive the site's grouping.
+const repeated = scoreCase(items.slice(0,2),[A],[A,M],[A,A],[M,M,A]);
+assert.equal(repeated.lite.hitAt1,true);
+assert.equal(repeated.requirements[1].fullRank,1);
+assert.equal(repeated.requirements[0].fullRank,3);
+
 assert.throws(()=>scoreCase([...items,{id:'d',original:M}],[],[],[],[]),/multiple requirements/);
 assert.throws(()=>scoreCase([],[],[],[],[]),/No requirements/);
 """)

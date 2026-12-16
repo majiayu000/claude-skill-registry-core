@@ -8,7 +8,13 @@ function sourceKey(key) {
 function scoreCase(requirements, lite, full, topLite, topFull) {
   const fullKeys = new Set(full);
   const liteKeys = new Set(lite);
-  const ranks = ranked => new Map(ranked.slice(0,10).map((key,i)=>[key,i+1]));
+  const ranks = ranked => {
+    const firstRanks = new Map();
+    for (const [index, key] of ranked.slice(0, 10).entries()) {
+      if (!firstRanks.has(key)) firstRanks.set(key, index + 1);
+    }
+    return firstRanks;
+  };
   const lr = ranks(topLite), fr = ranks(topFull);
   const ids=new Set(), sources=new Set();
   const rows=requirements.map(({id,original,verifiedEquivalent=[]})=>{
