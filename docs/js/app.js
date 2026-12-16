@@ -82,6 +82,7 @@ let state = {
     pendingSearch: null,
     searchRevision: 0,
     featured: [],
+    featuredIncomplete: false,
     plugins: [],
     pluginStatus: 'loading',
     categories: [],
@@ -364,6 +365,19 @@ function configureSourceFilter(stats) {
     }
 }
 
+// Featured is optional, but its records are also reused in Favorites and the
+// leaderboard. Keep usable rows in order without invalidating the search index.
+function setFeaturedSkills(payload) {
+    const rows = payload?.skills;
+    state.featured = Array.isArray(rows) ? rows.filter(skill =>
+        typeof skill?.name === 'string' && skill.name.trim() &&
+        typeof skill.install === 'string' && skill.install.trim() &&
+        (skill.branch == null || typeof skill.branch === 'string') &&
+        (skill.tags == null || Array.isArray(skill.tags))) : [];
+    state.featuredIncomplete = !Array.isArray(rows) || state.featured.length !== rows.length ||
+        (payload.count !== undefined && payload.count !== rows.length);
+}
+
 async function init() {
     elements.sourceFilter.disabled = true;
     try {
@@ -372,7 +386,7 @@ async function init() {
         const [rawIndex, taxonomyData, featuredData, categoriesData, statsData] = await Promise.all([
             fetchJson(CONFIG.INDEX_URL),
             fetchJson(CONFIG.TAXONOMY_URL),
-            fetch(CONFIG.FEATURED_URL).then(r => r.json()).catch(() => ({ skills: [] })),
+            fetchJson(CONFIG.FEATURED_URL).catch(() => null),
             fetch(CONFIG.CATEGORIES_URL).then(r => r.json()).catch(() => ({ categories: [] })),
             fetchJson(CONFIG.STATS_URL).catch(() => ({}))
         ]);
@@ -381,7 +395,7 @@ async function init() {
         configureCategoryTaxonomy(taxonomyData);
         state.index = normalizeSearchIndex(rawIndex);
         state.taxonomy = taxonomyData;
-        state.featured = featuredData.skills || [];
+        setFeaturedSkills(featuredData);
         state.categories = categoriesData.categories || [];
         state.stats = statsData || {};
         configureSourceFilter(state.stats);
