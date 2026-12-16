@@ -810,8 +810,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 elements.filterToggle.addEventListener('click', () => {
-    elements.advancedFilters.classList.toggle('hidden');
-    elements.filterToggle.classList.toggle('active');
+    const expanded = !elements.advancedFilters.classList.toggle('hidden');
+    elements.filterToggle.classList.toggle('active', expanded);
+    elements.filterToggle.setAttribute('aria-expanded', String(expanded));
 });
 
 elements.starsFilter.addEventListener('change', (e) => {

@@ -89,3 +89,50 @@ async function check(action, target, resultCount) {
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """], cwd=ROOT, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
+
+
+def test_filter_disclosure_exposes_the_panel_state():
+    result = subprocess.run(["node", "-e", r"""
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const html = fs.readFileSync('docs/index.html', 'utf8');
+const app = fs.readFileSync('docs/js/app.js', 'utf8');
+const button = html.match(/<button [^>]*id="filter-toggle"[^>]*>/)[0];
+const panel = html.match(/<div [^>]*id="advanced-filters"[^>]*>/)[0];
+assert.match(button, /aria-controls="advanced-filters"/);
+assert.match(button, /aria-expanded="false"/);
+assert.match(panel, /class="[^"]*\bhidden\b/);
+
+function classes(...names) {
+    const set = new Set(names);
+    return {
+        contains: name => set.has(name),
+        toggle(name, on = !set.has(name)) {
+            if (on) set.add(name);
+            else set.delete(name);
+            return on;
+        }
+    };
+}
+let click;
+const attrs = {};
+const elements = {
+    filterToggle: {
+        classList: classes(),
+        addEventListener(name, handler) { if (name === 'click') click = handler; },
+        setAttribute(name, value) { attrs[name] = value; }
+    },
+    advancedFilters: { classList: classes('hidden') }
+};
+const start = app.indexOf("elements.filterToggle.addEventListener(");
+assert.notEqual(start, -1);
+vm.runInNewContext(app.slice(start, app.indexOf('\n});', start) + 4), { elements });
+for (const open of [true, false, true, false]) {
+    click();
+    assert.equal(elements.advancedFilters.classList.contains('hidden'), !open);
+    assert.equal(elements.filterToggle.classList.contains('active'), open);
+    assert.equal(attrs['aria-expanded'], String(open));
+}
+"""], cwd=ROOT, capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
