@@ -877,6 +877,12 @@ function runFilterSearch() {
 }
 
 async function applyFiltersAndSearch() {
+    // Apply the filter to the visible text, not the previous query. A
+    // temporary miss on that old query can download the entire catalog.
+    if (!state.isLoading && state.fuse && !searchComposition && searchAfterTyping.cancel?.()) {
+        runInputSearch(elements.searchInput.value);
+        return;
+    }
     if (state.currentQuery) {
         search(state.currentQuery);
     } else if (hasActiveFilters()) {
