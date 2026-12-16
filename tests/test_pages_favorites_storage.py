@@ -132,6 +132,41 @@ async function start(raw, fault = '') {
         ['skillFavorites', JSON.stringify([id])], ['skillFavorites', '[]']
     ]);
 
+    // A pending category can supply a favorite which is absent from the lite index.
+    const delayed = await start(JSON.stringify(['acme/ranked', 'acme/other']));
+    const list = delayed.node('favorites-list');
+    let finishRanking;
+    delayed.context.loadCategoryLeaderboardSkills = () => new Promise(resolve => { finishRanking = resolve; });
+    const loading = delayed.context.showLeaderboard('dev');
+    delayed.context.switchView('favorites');
+    assert.match(list.innerHTML, /Not in the highlights/);
+    let replacement = '', removed = 0, focused = 0;
+    const heart = {};
+    delayed.context.document.activeElement = heart;
+    list.querySelectorAll = selector => {
+        assert.equal(selector, '[data-unresolved-favorite]');
+        return Array.from(list.innerHTML.matchAll(/data-unresolved-favorite="([^"]+)"/g), match => ({
+            dataset: { unresolvedFavorite: match[1] },
+            contains: element => element === heart && match[1] === 'acme/ranked',
+            insertAdjacentHTML(where, html) {
+                assert.equal(where, 'afterend');
+                replacement = html;
+            },
+            nextElementSibling: { querySelector: () => ({ focus() { focused++; } }) },
+            remove() { removed++; }
+        }));
+    };
+    const records = [{ i: 'acme/ranked', n: 'Ranked entry', b: 'stable', r: 9, tier: 'listed' }];
+    delayed.state.categoryCache.dev = records;
+    finishRanking(records);
+    await loading;
+    assert.match(replacement, /Ranked entry/);
+    assert.match(replacement, /data-branch="stable"/);
+    assert.equal(removed, 1);
+    assert.equal(focused, 1);
+    assert.equal(delayed.state.currentView, 'favorites');
+    assert.deepEqual(delayed.writes, []);
+
     for (const fault of ['', 'access', 'read', 'write']) {
         const { context, node, state, writes } = await start(null, fault);
         const button = node('button');
