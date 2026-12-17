@@ -226,16 +226,25 @@ function renderReposChart() {
     }).join('');
 }
 
+function usableRepositoryRow(entry) {
+    if (typeof entry?.repo !== 'string' || !entry.repo.trim()) return false;
+    if (typeof entry.count !== 'number' && typeof entry.count !== 'string') return false;
+    const count = Number(entry.count);
+    return Number.isSafeInteger(count) && count > 0;
+}
+
 function hasRepositoryRanking() {
-    return Array.isArray(state.stats?.top_repositories) && state.stats.top_repositories.length > 0;
+    // The chart and its scope label must agree on whether any reported rows are usable.
+    const rows = state.stats?.top_repositories;
+    return Array.isArray(rows) && rows.some(usableRepositoryRow);
 }
 
 function getTopRepositories() {
     if (hasRepositoryRanking()) {
         return state.stats.top_repositories
-            .map(entry => [entry.repo, Number(entry.count || 0)])
-            .filter(([repo, count]) => repo && count > 0)
-            .slice(0, 10);
+            .filter(usableRepositoryRow)
+            .slice(0, 10)
+            .map(entry => [entry.repo, Number(entry.count)]);
     }
 
     const repoCounts = {};
@@ -635,7 +644,8 @@ async function showSkillDetail(card) {
                 <span class="like-count" id="like-count">0</span>
             </button>
             <span class="comment-count" id="comment-count-display">0 comments</span>
-        </div>` : ''}
+        </div>
+        <div id="like-status" role="status"></div>` : ''}
 
         <div style="margin-top: 1.5rem;">
             <strong>${isListed ? 'Upstream source:' : 'Install:'}</strong>
@@ -757,18 +767,31 @@ async function handleLike(event) {
     const likeBtn = document.getElementById('like-btn');
     const likeCount = document.getElementById('like-count');
 
-    // Optimistic UI update
-    const wasLiked = likeBtn.classList.contains('liked');
-    likeBtn.classList.toggle('liked');
-    const currentCount = parseInt(likeCount.textContent) || 0;
-    likeCount.textContent = wasLiked ? Math.max(0, currentCount - 1) : currentCount + 1;
-
-    // API call
-    const result = await window.SkillsDB.toggleLike(install);
-    if (result && view === communityView) {
+    if (view.likePending) return;
+    view.likePending = true;
+    const status = document.getElementById('like-status');
+    if (status) status.textContent = 'Updating like…';
+    try {
+        const result = await window.SkillsDB.toggleLike(install);
+        if (view !== communityView) return;
+        if (typeof result?.liked !== 'boolean' || !Number.isSafeInteger(result.count) || result.count < 0) {
+            throw new Error('Unconfirmed like result');
+        }
         view.likeUpdated = true;
-        likeCount.textContent = result.count;
         likeBtn.classList.toggle('liked', result.liked);
+        // Local storage has no public total. Only a confirmed server zero is a zero.
+        likeCount.textContent = result.localOnly ? '—' : result.count;
+        if (status) status.textContent = result.localOnly
+            ? (result.liked ? 'Liked on this device. Public total unavailable.'
+                : 'Local like removed. Public total unavailable.')
+            : '';
+    } catch {
+        if (view !== communityView) return;
+        view.likeUpdated = true;
+        likeCount.textContent = '—';
+        if (status) status.textContent = 'Could not confirm this change. Reopen the skill to check.';
+    } finally {
+        view.likePending = false;
     }
 }
 
