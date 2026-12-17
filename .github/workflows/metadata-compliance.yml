@@ -62,7 +62,7 @@ jobs:
       - name: Checkout core
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Checkout data repo to ./skills
         continue-on-error: true
@@ -71,7 +71,7 @@ jobs:
           repository: ${{ vars.REGISTRY_DATA_REPO }}
           token: ${{ secrets.DATA_REPO_TOKEN || github.token }}
           path: skills
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Ensure skills workspace exists
         env:
