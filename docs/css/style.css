@@ -1967,6 +1967,7 @@ input, select, textarea {
 .comment-text {
     font-size: 14px;
     color: var(--text-2);
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 

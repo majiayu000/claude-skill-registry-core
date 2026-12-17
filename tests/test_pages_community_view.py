@@ -83,6 +83,27 @@ function post(text) {
 
 (async () => {
     const {getSkillStats, getComments, addComment} = db;
+
+    // Preserve steps and indentation on refresh without interpreting user markup.
+    const steps = 'First & second\n\n  check <file>';
+    const rows = [];
+    db.getComments = async () => rows;
+    db.addComment = async (install, content, nickname) => {
+        rows.push({ content, nickname, created_at: '2026-12-01' });
+        return { success: true };
+    };
+    await open('a');
+    await turn();
+    await post(steps);
+    assert.equal(rows[0].content, steps);
+    assert.match(node('comments-list').innerHTML,
+        /<p class="comment-text">First &amp; second\n\n  check &lt;file&gt;<\/p>/);
+    const css = fs.readFileSync('docs/css/style.css', 'utf8');
+    const rule = css.match(/\.comment-text\s*\{([^}]*)\}/)[1];
+    assert.match(rule, /white-space:\s*(?:pre-wrap|break-spaces)\s*;/);
+    assert.match(rule, /overflow-wrap:\s*anywhere\s*;/);
+    Object.assign(db, { getComments, addComment });
+
     const stats = deferred();
     db.getSkillStats = () => stats.promise;
     await open('a');
