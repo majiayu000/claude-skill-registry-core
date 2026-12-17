@@ -44,6 +44,10 @@ const body = {
                           'comment-nickname', 'comment-content', button]) {
             nodes.set(id, element(install));
         }
+        nodes.delete('comment-post-status');
+        if (markup.includes('id="comment-post-status" role="status"')) {
+            nodes.set('comment-post-status', element());
+        }
         stars = Array.from({ length: 5 }, () => element());
     }
 };
@@ -163,6 +167,33 @@ function post(text) {
     assert.equal(node('comment-count-display').textContent, '41 comments');
     db.getSkillStats = getSkillStats;
     db.getComments = getComments;
+
+    // A successful post need not be on the newest page. Matching text alone
+    // is not proof of delivery, and a stale page must not encourage a retry.
+    const receipt = () => node('comment-post-status')?.textContent || '';
+    const recent = Array.from({ length: 20 }, (_, i) =>
+        ({ id: 'r-' + i, content: 'same text', nickname: 'Anonymous', created_at: '2026-12-01' }));
+    db.getSkillStats = async () => ({ comments_count: 48 });
+    db.getComments = async () => recent;
+    db.addComment = async () => ({ success: true, id: 'just-posted' });
+    await open('a');
+    await turn();
+    await post('same text');
+    assert.match(receipt(), /Comment posted.*among the comments shown/);
+    assert.equal(node('comments-list').innerHTML.split('class="comment-item"').length - 1, 20);
+    assert.equal(node('comment-content').value, '');
+    assert.deepEqual(alerts, []);
+    db.getComments = async () => [{ ...recent[0], id: 'just-posted' }, ...recent.slice(1)];
+    await post('same text');
+    assert.equal(receipt(), '');
+    db.getComments = async () => [{ ...recent[0], id: null }];
+    await post('same text');
+    assert.equal(receipt(), ''); // No ID to compare, so do not claim it is missing.
+    db.getComments = async () => [];
+    await post('same text');
+    assert.equal(receipt(), '');
+    assert.match(node('comments-list').innerHTML, /Comment posted.*refresh/);
+    Object.assign(db, { getSkillStats, getComments, addComment });
 
     // The opening read may finish after a write to the same detail.
     const opening = deferred();

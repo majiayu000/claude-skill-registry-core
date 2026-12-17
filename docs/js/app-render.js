@@ -676,6 +676,7 @@ async function showSkillDetail(card) {
                 <textarea id="comment-content" placeholder="Share your thoughts about this skill..." maxlength="500"></textarea>
                 <button class="submit-comment-btn" data-install="${escapeHtml(install)}" onclick="handleSubmitComment(event)">Post Comment</button>
             </div>
+            <div id="comment-post-status" role="status"></div>
             <div class="comments-list" id="comments-list">
                 <div class="loading-comments">Loading comments...</div>
             </div>
@@ -852,6 +853,9 @@ async function handleSubmitComment(event) {
 
     const nickname = draft.nickname.trim() || 'Anonymous';
 
+    const receipt = document.getElementById('comment-post-status');
+    if (receipt) receipt.textContent = '';
+
     // Disable button
     submitBtn.disabled = true;
     submitBtn.textContent = 'Posting...';
@@ -862,6 +866,7 @@ async function handleSubmitComment(event) {
 
         if (result.success) {
             view.commentsUpdated = true;
+            if (receipt) receipt.textContent = 'Comment posted. Refreshing comments…';
             // The form stays editable while posting. Preserve a newer draft.
             if (contentInput.value === draft.content && nicknameInput.value === draft.nickname
                 && view.rating === draft.rating) {
@@ -883,6 +888,13 @@ async function handleSubmitComment(event) {
                 : view.commentCount === null ? null : view.commentCount + 1;
             updateCommentCount(view, count, comments, true);
             renderComments(comments, true);
+            if (receipt) {
+                // A full or stale page may omit a successful write. Match the RPC
+                // ID, not the text: another person can post an identical comment.
+                const missing = result.id && comments?.length
+                    && comments.every(row => row.id && row.id !== result.id);
+                receipt.textContent = missing ? 'Comment posted. It isn’t among the comments shown.' : '';
+            }
         } else {
             alert('Failed to post comment. Please try again.');
         }
