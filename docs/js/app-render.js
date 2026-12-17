@@ -641,7 +641,7 @@ async function showSkillDetail(card) {
                 <span class="like-icon" aria-hidden="true"><svg class="ic"><use href="#i-thumb"/></svg></span>
                 <span class="like-count" id="like-count">0</span>
             </button>
-            <span class="comment-count" id="comment-count-display">0 comments</span>
+            <span class="comment-count" id="comment-count-display">Comments</span>
         </div>
 
         <div style="margin-top: 1.5rem;">
@@ -719,8 +719,45 @@ async function loadSkillSourceCopies(skill) {
     }
 }
 
-function commentsShown(comments) {
-    return `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'} shown`;
+async function readDetailStats(install) {
+    try {
+        return await window.SkillsDB.getSkillStats(install, { reportFailure: true });
+    } catch {
+        return null;
+    }
+}
+
+// Keep a failed read distinct from an empty page, without changing the
+// default paging or the fallback for other callers of SkillsDB.getComments.
+async function readDetailComments(install) {
+    try {
+        const comments = await window.SkillsDB.getComments(install, undefined, undefined, { reportFailure: true });
+        // Malformed rows must not turn an acknowledged post into a failed post.
+        if (!Array.isArray(comments) || comments.some(row =>
+            typeof row?.content !== 'string' ||
+            (row.rating != null && (!Number.isInteger(row.rating) || row.rating < 1 || row.rating > 5))
+        )) return null;
+        return comments;
+    } catch {
+        return null;
+    }
+}
+
+// undefined = opening stats pending, null = no reliable total. A capped
+// comments page can disprove a total but cannot supply a replacement.
+function updateCommentCount(view, total, comments, posted = false) {
+    const minimum = Math.max(comments?.length || 0, posted ? 1 : 0);
+    view.commentCount = Number.isSafeInteger(total) && total >= minimum ? total : null;
+
+    const display = document.getElementById('comment-count-display');
+    if (!display) return;
+    if (view.commentCount !== null) {
+        display.textContent = `${total} ${total === 1 ? 'comment' : 'comments'}`;
+    } else if (Array.isArray(comments) && (!posted || comments.length)) {
+        display.textContent = `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'} shown`;
+    } else {
+        display.textContent = posted ? 'Comment posted' : 'Comments';
+    }
 }
 
 // Load community data (stats + comments)
@@ -730,13 +767,12 @@ async function loadCommunityData(install) {
 
     try {
         // Load stats
-        const stats = await window.SkillsDB.getSkillStats(install);
+        const stats = await readDetailStats(install);
         if (view !== communityView) return;
         const likeBtn = document.getElementById('like-btn');
         const likeCount = document.getElementById('like-count');
-        const commentCountDisplay = document.getElementById('comment-count-display');
 
-        if (likeBtn && likeCount && !view.likeUpdated) {
+        if (stats && likeBtn && likeCount && !view.likeUpdated) {
             likeCount.textContent = stats.likes_count || 0;
             if (stats.liked) {
                 likeBtn.classList.add('liked');
@@ -744,20 +780,12 @@ async function loadCommunityData(install) {
         }
         // A successful post owns both the count and the comment list from now on.
         if (view.commentsUpdated) return;
-        view.commentCount = Number(stats.comments_count || 0);
-        if (commentCountDisplay) {
-            commentCountDisplay.textContent = `${view.commentCount} comments`;
-        }
+        updateCommentCount(view, stats?.comments_count);
 
         // Load comments
-        const comments = await window.SkillsDB.getComments(install);
+        const comments = await readDetailComments(install);
         if (view !== communityView || view.commentsUpdated) return;
-        // A page may arrive after a stale statistics snapshot, or after the
-        // statistics client returned its zero fallback. It is not a total.
-        if (Array.isArray(comments) && comments.length > view.commentCount) {
-            view.pageCountOnly = true;
-            if (commentCountDisplay) commentCountDisplay.textContent = commentsShown(comments);
-        }
+        updateCommentCount(view, view.commentCount, comments);
         renderComments(comments);
 
     } catch (error) {
@@ -845,24 +873,16 @@ async function handleSubmitComment(event) {
 
             // If the opening stats are still pending, read the total after the
             // write instead of adding one to a placeholder (or a paged list).
-            const [{ value: comments }, { value: stats }] = await Promise.allSettled([
-                window.SkillsDB.getComments(install),
-                view.commentCount === undefined ? window.SkillsDB.getSkillStats(install) : null
+            const [comments, stats] = await Promise.all([
+                readDetailComments(install),
+                view.commentCount === undefined ? readDetailStats(install) : null
             ]);
             if (view !== communityView) return;
             // A failed refresh must not report the successful post as failed.
-            if (comments) renderComments(comments);
-            const count = view.commentCount === undefined
-                ? Number(stats?.comments_count || 0) : view.commentCount + 1;
-            view.commentCount = Math.max(count, comments?.length || 1);
-            const commentCountDisplay = document.getElementById('comment-count-display');
-            if (commentCountDisplay) {
-                // Do not turn a known partial count into an exact total after posting.
-                if (comments?.length > count) view.pageCountOnly = true;
-                commentCountDisplay.textContent = view.pageCountOnly
-                    ? (comments?.length ? commentsShown(comments) : 'Comment posted')
-                    : `${view.commentCount} comments`;
-            }
+            const count = view.commentCount === undefined ? stats?.comments_count
+                : view.commentCount === null ? null : view.commentCount + 1;
+            updateCommentCount(view, count, comments, true);
+            renderComments(comments, true);
         } else {
             alert('Failed to post comment. Please try again.');
         }
@@ -877,11 +897,24 @@ async function handleSubmitComment(event) {
 }
 
 // Render comments
-function renderComments(comments) {
+function renderComments(comments, posted = false) {
     const commentsList = document.getElementById('comments-list');
     if (!commentsList) return;
 
-    if (!comments || comments.length === 0) {
+    if (!Array.isArray(comments) || (posted && comments.length === 0)) {
+        const message = posted
+            ? 'Comment posted. Reopen this skill to refresh the comments.'
+            : 'Could not load comments. Reopen this skill to try again.';
+        commentsList.innerHTML = `<div class="no-comments" role="status">${message}</div>`;
+        return;
+    }
+
+    if (comments.length === 0 && communityView.commentCount > 0) {
+        commentsList.innerHTML = '<div class="no-comments" role="status">No comments returned. Reopen this skill to refresh.</div>';
+        return;
+    }
+
+    if (comments.length === 0) {
         commentsList.innerHTML = '<div class="no-comments">No comments yet. Be the first to share your thoughts!</div>';
         return;
     }
