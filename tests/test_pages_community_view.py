@@ -48,6 +48,7 @@ const body = {
         if (markup.includes('id="comment-post-status" role="status"')) {
             nodes.set('comment-post-status', element());
         }
+        nodes.get('like-count').textContent = markup.match(/id="like-count">([^<]*)<\/span>/)[1];
         stars = Array.from({ length: 5 }, () => element());
     }
 };
@@ -296,10 +297,25 @@ function post(text) {
 
     // If both reads fail, the fallback zero is not evidence for a count.
     db.getSkillStats = reader('getSkillStats');
+    // Do not show a public zero while the details RPC is pending or unavailable.
+    const pendingStats = deferred();
+    statsResponse = pendingStats.promise;
+    await open('b');
+    assert.equal(node('like-count').textContent, '—');
+    pendingStats.resolve({data: {likes_count: 0, comments_count: 0}});
+    await turn();
+    assert.equal(node('like-count').textContent, 0);
+    for (const count of [null, false, '5', -1, 1.3, {}, []]) {
+        statsResponse = {data: {likes_count: count, comments_count: 0}};
+        await open('b');
+        await turn();
+        assert.equal(node('like-count').textContent, '—');
+    }
     statsResponse = response = { error: Error('unauthorized') };
     assert.equal((await db.getSkillStats('acme/b')).comments_count, 0);
     await open('b');
     await turn();
+    assert.equal(node('like-count').textContent, '—');
     assert.equal(node('comment-count-display').textContent, 'Comments');
     assert.match(node('comments-list').innerHTML, /Could not load comments/);
     await post('accepted');

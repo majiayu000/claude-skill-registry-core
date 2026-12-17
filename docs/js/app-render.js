@@ -639,7 +639,7 @@ async function showSkillDetail(card) {
         <div class="community-stats" id="community-stats-${escapeHtml(install).replace(/[^a-zA-Z0-9]/g, '-')}">
             <button class="like-btn" id="like-btn" data-install="${escapeHtml(install)}" onclick="handleLike(event)">
                 <span class="like-icon" aria-hidden="true"><svg class="ic"><use href="#i-thumb"/></svg></span>
-                <span class="like-count" id="like-count">0</span>
+                <span class="like-count" id="like-count">—</span>
             </button>
             <span class="comment-count" id="comment-count-display">Comments</span>
         </div>
@@ -774,7 +774,9 @@ async function loadCommunityData(install) {
         const likeCount = document.getElementById('like-count');
 
         if (stats && likeBtn && likeCount && !view.likeUpdated) {
-            likeCount.textContent = stats.likes_count || 0;
+            // An absent tally is not a confirmed public zero.
+            likeCount.textContent = Number.isSafeInteger(stats.likes_count) && stats.likes_count >= 0
+                ? stats.likes_count : '—';
             if (stats.liked) {
                 likeBtn.classList.add('liked');
             }
