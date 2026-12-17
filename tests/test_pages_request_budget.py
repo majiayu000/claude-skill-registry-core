@@ -104,6 +104,7 @@ eval(extract(artifactApi, 'validateSearchShardPayload'));
 eval(extract(artifactApi, 'validateCategoryIndexEntry'));
 eval(extract(artifactApi, 'validateCategoryManifest'));
 eval(extract(artifactApi, 'validateCategoryPartEntry'));
+eval(extract(artifactApi, 'contentTimestampOk'));
 eval(extract(artifactApi, 'validateCategoryPartPayload'));
 eval(extract(app, 'loadSearchIndex'));
 eval(extract(app, 'findCategoryByCode'));
@@ -160,6 +161,18 @@ responses.set('search-index-lite.json', {
   assert.deepStrictEqual(requests.slice(1), [
     'categories/development/manifest.json', 'categories/development/part-000.json'
   ]);
+  // An unchanged first part keeps its earlier updated_at after a newer publish.
+  const firstPartPayload = responses.get('categories/development/part-000.json');
+  state.categoryCache = {};
+  firstPartPayload.updated_at = '2026-07-10T00:00:00Z';
+  assert.strictEqual((await loadCategoryLeaderboardSkills('dev')).length, 60);
+  for (const badTimestamp of ['2026-07-12T00:00:00Z', '2026-07-10T00:00:00', 'not-a-time', null]) {
+    state.categoryCache = {};
+    firstPartPayload.updated_at = badTimestamp;
+    await assert.rejects(loadCategoryLeaderboardSkills('dev'), /identity\/count mismatch/);
+  }
+  firstPartPayload.updated_at = '2026-07-11T00:00:00Z';
+  state.categoryCache = {};
   state.categoryCache = {};
   const categoryManifest = responses.get('categories/development/manifest.json');
   delete categoryManifest.part_strategy;

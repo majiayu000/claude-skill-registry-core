@@ -235,6 +235,21 @@ function validateCategoryPartEntry(entry, seenPaths) {
     requireGzipPair(entry, 'categories/', 'Category part', seenPaths);
 }
 
+// Unchanged category parts keep the time their content last changed, so a
+// part's updated_at may be older than its manifest's publish time but never
+// newer. Matches content_timestamp_ok in scripts/check_artifact_api.py.
+function contentTimestampOk(contentAt, publishAt) {
+    const utc = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+    if (typeof contentAt !== 'string' || typeof publishAt !== 'string' ||
+        !utc.test(contentAt) || !utc.test(publishAt)) {
+        return false;
+    }
+    const contentTime = Date.parse(contentAt);
+    const publishTime = Date.parse(publishAt);
+    return Number.isFinite(contentTime) && Number.isFinite(publishTime) &&
+        contentTime <= publishTime;
+}
+
 function validateCategoryPartPayload(payload, entry, manifest, categoryCode) {
     requireExactFields(payload, ['schema_version', 'category', 'code', 'updated_at', 'part',
         'part_count', 'count', 'skills'], 'Category part payload');
@@ -243,7 +258,8 @@ function validateCategoryPartPayload(payload, entry, manifest, categoryCode) {
         key => requireNonNegativeInteger(payload[key], `Category payload ${key}`));
     if (payload.part !== 0 || payload.part_count !== manifest.part_count ||
         payload.category !== manifest.category || payload.code !== categoryCode ||
-        payload.updated_at !== manifest.updated_at || !Array.isArray(payload.skills) ||
+        !contentTimestampOk(payload.updated_at, manifest.updated_at) ||
+        !Array.isArray(payload.skills) ||
         payload.count !== entry.count || payload.skills.length !== entry.count) {
         throw new Error('Category first-part identity/count mismatch');
     }
