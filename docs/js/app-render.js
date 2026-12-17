@@ -684,6 +684,9 @@ async function showSkillDetail(card) {
 
     elements.modal.classList.remove('hidden');
     if (!isListed) loadSkillSourceCopies(skill);
+    // Similar navigation replaces only the body. The two scroll containers survive.
+    elements.modal.scrollTop = 0;
+    if (elements.modalBody.parentElement) elements.modalBody.parentElement.scrollTop = 0;
 
     // Load community stats and comments
     loadCommunityData(install);
