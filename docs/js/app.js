@@ -245,12 +245,15 @@ function formatResultCount(count) {
 
 function readNumericStat(key, fallback = 0) {
     const rawValue = state.stats?.[key];
-    if (rawValue === null || rawValue === undefined || rawValue === '') {
+    // These fields count records. Keep decimal strings and real zeroes, but
+    // don't let coercion turn booleans or arrays into reported totals.
+    if (typeof rawValue !== 'number' &&
+        !(typeof rawValue === 'string' && /^[0-9]+$/.test(rawValue.trim()))) {
         return fallback;
     }
 
     const value = Number(rawValue);
-    return Number.isFinite(value) ? value : fallback;
+    return Number.isSafeInteger(value) && value >= 0 ? value : fallback;
 }
 
 function getDisplaySkillCount() {
