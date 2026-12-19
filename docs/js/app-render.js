@@ -37,6 +37,9 @@ async function showLeaderboard(categoryFilter = elements.leaderboardCategory.val
                 pending.set(categoryFilter, loadRanking());
             }
             skills = await pending.get(categoryFilter);
+            if (state.currentView === 'favorites' && state.favorites.length) {
+                refreshPendingFavorites(skills);
+            }
         } else {
             skills = state.featured.map(normalizeSkillRecord);
         }
@@ -402,6 +405,26 @@ function copyToClipboard(event, text) {
     if (value) return writeInstallCommand(btn, value);
 }
 
+// A ranking can finish after the visitor has switched to Favorites.
+// Replace just the unresolved rows: other cards may have focus or copy feedback.
+function refreshPendingFavorites(skills) {
+    const pending = elements.favoritesList.querySelectorAll('[data-unresolved-favorite]');
+    if (!pending.length) return;
+    const loaded = new Map();
+    for (const skill of skills) {
+        if (!loaded.has(skill.i)) loaded.set(skill.i, skill);
+    }
+    for (const row of pending) {
+        const skill = loaded.get(row.dataset.unresolvedFavorite);
+        if (!skill) continue;
+        const focused = row.contains(document.activeElement);
+        row.insertAdjacentHTML('afterend', createSkillCard(skill));
+        const card = row.nextElementSibling;
+        row.remove();
+        if (focused) card.querySelector('.favorite-btn').focus({ preventScroll: true });
+    }
+}
+
 // Show favorites
 function showFavorites() {
     if (!state.index) return; // init will render a tab opened during startup.
@@ -434,7 +457,7 @@ function showFavorites() {
         // Keep an unresolved favorite visible and removable without starting
         // a full download or offering an install based on a saved path alone.
         const source = escapeHtml(install);
-        return `<div>
+        return `<div data-unresolved-favorite="${source}">
             <div class="skill-header">
                 <span class="skill-name">${source}</span>
                 <button type="button" class="favorite-btn active" data-install="${source}" onclick="toggleFavorite(event)" title="Remove from favorites" aria-label="Remove ${source} from favorites">
