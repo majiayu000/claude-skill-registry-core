@@ -14,6 +14,8 @@ function showFeatured() {
 // Show leaderboard
 async function showLeaderboard(categoryFilter = elements.leaderboardCategory.value) {
     const requestToken = ++state.leaderboardRequestToken;
+    const retry = elements.leaderboardRetry;
+    retry?.classList.add('hidden');
     elements.leaderboardSection.classList.remove('hidden');
     elements.leaderboardList.innerHTML = '';
     elements.leaderboardStatus.textContent = categoryFilter
@@ -50,8 +52,11 @@ async function showLeaderboard(categoryFilter = elements.leaderboardCategory.val
     } catch (error) {
         if (requestToken !== state.leaderboardRequestToken) return;
         if (categoryFilter) {
+            retry?.classList.remove('hidden');
+            const nextStep = retry ? 'Use Retry ranking to try again.'
+                : 'Change the category and switch back to retry.';
             elements.leaderboardStatus.textContent =
-                `Leaderboard load failed: ${error.message}. Select the category again to retry.`;
+                `Leaderboard load failed: ${error.message}. ${nextStep}`;
             return;
         }
         elements.leaderboardStatus.textContent =
