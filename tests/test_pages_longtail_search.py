@@ -402,6 +402,43 @@ function checkKeyboardShortcuts() {
         assert(accepts({ d: q.slice(-32) }));
         assert(!accepts({ n: 'unrelated' }));
     }
+
+    // Expanding the literal-name preview should survive its final ranking.
+    reset();
+    change('sort-filter', 'relevance');
+    context.scheduler = { postTask: () => new Promise(resolve => resumes.push(resolve)) };
+    const hits = Array.from({ length: 65 }, (_, i) => skill('page' + i, 0.2));
+    const paged = [...hits, ...Array.from({ length: 447 }, (_, i) => skill('unused' + i, 1)),
+        skill('bonus', 0.1, { d: 'page' })];
+    const expanding = context.activateFullSearch();
+    finish({ s: paged, isLite: false, t: paged.length });
+    await expanding;
+    const cards = () => Array.from(node('search-results').innerHTML.matchAll(
+        /class="skill-card" data-install="([^"]+)"/g), match => match[1]);
+    const more = () => node('load-more-btn').listeners.click({ type: 'click' });
+    const submit = () => node('search-input').listeners.keydown({ key: 'Enter', target: { value: 'page' } });
+    submit();
+    assert.strictEqual(cards().length, 20);
+    more();
+    resumes.shift()();
+    await settle();
+    more();
+    assert.deepStrictEqual(cards(), hits.slice(0, 60).map(item => item.i));
+    resumes.shift()();
+    assert.strictEqual(await context.waitForSearchCompletion(), true);
+    const ranked = ['owner/bonus', ...hits.map(item => item.i)];
+    assert.deepStrictEqual(cards(), ranked.slice(0, 60));
+    assert(!node('load-more').classList.contains('hidden'));
+    more();
+    assert.deepStrictEqual(cards(), ranked);
+    assert(node('load-more').classList.contains('hidden'));
+
+    // A fresh scan does not inherit the previous expansion.
+    submit();
+    assert.strictEqual(cards().length, 20);
+    while (resumes.length) { resumes.shift()(); await settle(); }
+    assert.strictEqual(await context.waitForSearchCompletion(), true);
+    assert.deepStrictEqual(cards(), ranked.slice(0, 20));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """], cwd=ROOT, capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr

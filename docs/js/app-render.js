@@ -548,9 +548,9 @@ function createSkillCard(skill, isFeatured = false, showFavoriteBtn = true) {
 }
 
 // Display results with pagination
-function displayResults() {
+function displayResults({ pageSize = CONFIG.PAGE_SIZE } = {}) {
     const start = state.displayedCount;
-    const end = start + CONFIG.PAGE_SIZE;
+    const end = start + pageSize;
     const pageResults = state.results.slice(start, end);
 
     const html = pageResults.map(result => createSkillCard(result.item)).join('');
