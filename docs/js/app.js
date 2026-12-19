@@ -373,7 +373,7 @@ async function init() {
             fetchJson(CONFIG.INDEX_URL),
             fetchJson(CONFIG.TAXONOMY_URL),
             fetch(CONFIG.FEATURED_URL).then(r => r.json()).catch(() => ({ skills: [] })),
-            fetch(CONFIG.CATEGORIES_URL).then(r => r.json()).catch(() => ({ categories: [] })),
+            fetchJson(CONFIG.CATEGORIES_URL).catch(() => null),
             fetchJson(CONFIG.STATS_URL).catch(() => ({}))
         ]);
 
@@ -382,7 +382,21 @@ async function init() {
         state.index = normalizeSearchIndex(rawIndex);
         state.taxonomy = taxonomyData;
         state.featured = featuredData.skills || [];
-        state.categories = categoriesData.categories || [];
+        // Category navigation is optional. Do not leave a working search index
+        // behind a fatal loading message, or show a partial category breakdown.
+        const categories = categoriesData?.categories;
+        const usable = Array.isArray(categories) && categories.every(category =>
+            typeof category?.code === 'string' && category.code.trim() &&
+            Number.isSafeInteger(category.count) && category.count >= 0) &&
+            new Set(categories.map(category => category.code)).size === categories.length;
+        state.categories = usable ? categories : [];
+        if (!usable) {
+            for (const select of [elements.categoryFilter, elements.leaderboardCategory]) {
+                select.disabled = true;
+                const all = select.options?.[0];
+                if (all) all.textContent = 'All Categories (filter unavailable)';
+            }
+        }
         state.stats = statsData || {};
         configureSourceFilter(state.stats);
 
