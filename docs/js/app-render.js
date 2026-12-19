@@ -130,7 +130,7 @@ function showStats() {
     elements.statsSection.classList.remove('hidden');
 
     const totalSkills = getTotalSkillCount();
-    const reportedRepos = getNumericStat('unique_repo_count', null);
+    const reportedRepos = readNumericStat('unique_repo_count', null);
     const uniqueRepos = reportedRepos ?? countUniqueRepos(state.index.s);
     // A partial stats.json can supply either measure without the other.
     const highlightsOnly = state.index.isLite && state.index.s.length < state.index.t;
@@ -140,7 +140,7 @@ function showStats() {
         ? 'Repositories in highlights' : 'Repositories';
     if (chartTitle) chartTitle.textContent = highlightsOnly && !hasRepositoryRanking()
         ? 'Top repositories in highlights' : 'Top repositories';
-    const categoryCount = state.categories.length || getNumericStat('categories', 0);
+    const categoryCount = state.categories.length || readNumericStat('categories', 0);
 
     document.getElementById('stat-total').textContent = totalSkills === null ? '—' : totalSkills.toLocaleString();
     document.getElementById('stat-repos').textContent = uniqueRepos.toLocaleString();
@@ -150,18 +150,8 @@ function showStats() {
     renderReposChart();
 }
 
-function getNumericStat(key, fallback) {
-    const rawValue = state.stats?.[key];
-    if (rawValue === null || rawValue === undefined || rawValue === '') {
-        return fallback;
-    }
-
-    const value = Number(rawValue);
-    return Number.isFinite(value) ? value : fallback;
-}
-
 function getTotalSkillCount() {
-    return getNumericStat('independent_skill_count', null);
+    return readNumericStat('independent_skill_count', null);
 }
 
 function getCategoryCount(code) {
