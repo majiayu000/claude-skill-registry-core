@@ -115,8 +115,47 @@ function checkKeyboardShortcuts() {
     assert(press(page, '/'));
     assert.strictEqual(context.document.activeElement, search);
 }
+async function checkDetailTriggers() {
+    reset();
+    const modal = node('skill-modal'), close = node('modal-close'), search = node('search-input');
+    const [item] = vm.runInContext('state.index.s', context);
+    item.u = '/guide';
+    item.n = 'A & "B"';
+    vm.runInContext('state.index.s.push({n: "Related", i: "acme/other", c: "dev", r: 5})', context);
+    const featured = { name: item.n, install: item.i, category: item.c, stars: item.r };
+    const trigger = { isConnected: true, focus() { context.document.activeElement = this; } };
+    close.focus = () => { context.document.activeElement = close; };
+    const card = { dataset: { install: item.i }, querySelector: s => s === '.skill-details' ? trigger : null };
+    const html = context.createSkillCard(item);
+    assert(html.includes('href="/guide" onclick="event.stopPropagation()"'));
+    for (const source of [html, context.createSkillCard(featured, true), context.createLeaderboardCard(item, 1)]) {
+        assert.strictEqual((source.match(/class="skill-details"/g) || []).length, 1);
+        assert(source.includes('<button type="button" class="skill-details" aria-haspopup="dialog" aria-controls="skill-modal" aria-label="Details for A &amp; &quot;B&quot;">Details</button>'));
+        assert.strictEqual((source.match(/onclick="showSkillDetail\(this\)"/g) || []).length, 1);
+    }
+
+    trigger.focus();
+    await context.showSkillDetail(card);
+    assert.strictEqual(context.document.activeElement, close);
+    assert(node('modal-body').innerHTML.includes('<button type="button" aria-controls="skill-modal" class="similar-card" data-install="acme/other"'));
+    const related = element();
+    related.classList.add('similar-card');
+    related.dataset.install = 'acme/other';
+    context.document.activeElement = related;
+    await context.showSkillDetail(related);
+    assert.strictEqual(context.document.activeElement, close);
+    close.listeners.click();
+    assert.strictEqual(context.document.activeElement, trigger);
+
+    await context.showSkillDetail(card);
+    trigger.isConnected = false;
+    keyHandlers.forEach(handle => handle({ key: 'Escape', target: close }));
+    assert.strictEqual(context.document.activeElement, search);
+    assert(modal.classList.contains('hidden'));
+}
 (async () => {
     checkKeyboardShortcuts();
+    await checkDetailTriggers();
     reset();
     context.search('highlighted');
     assert.strictEqual(loads, 0, 'a highlighted match should not download the full catalog');

@@ -69,6 +69,12 @@ async function showLeaderboard(categoryFilter = elements.leaderboardCategory.val
     ).join('');
 }
 
+function skillDetailsButton(name) {
+    // Let native activation bubble once to the card, alongside (not inside)
+    // the existing guide link. The card itself contains other controls.
+    return `<button type="button" class="skill-details" aria-haspopup="dialog" aria-controls="skill-modal" aria-label="Details for ${escapeHtml(name)}">Details</button>`;
+}
+
 // Create leaderboard card
 function createLeaderboardCard(skill, rank) {
     const name = skill.n;
@@ -92,6 +98,7 @@ function createLeaderboardCard(skill, rank) {
                 <div class="leaderboard-header">
                     <span class="skill-name">
                         ${skill.u ? `<a href="${escapeHtml(skill.u)}" onclick="event.stopPropagation()">${escapeHtml(name)}</a>` : escapeHtml(name)}
+                        ${skillDetailsButton(name)}
                         ${isOfficial ? '<span class="official-badge" role="img" aria-label="Official source" title="Official source">✓</span>' : ''}
                     </span>
                     <span class="skill-stars"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> ${stars.toLocaleString()}</span>
@@ -519,6 +526,7 @@ function createSkillCard(skill, isFeatured = false, showFavoriteBtn = true) {
             <div class="skill-header">
                 <span class="skill-name">
                     ${skill.u ? `<a href="${escapeHtml(skill.u)}" onclick="event.stopPropagation()">${escapeHtml(name)}</a>` : escapeHtml(name)}
+                    ${skillDetailsButton(name)}
                     ${isOfficial ? '<span class="official-badge" role="img" aria-label="Official source" title="Official source">✓</span>' : ''}
                 </span>
                 <div class="skill-header-right">
@@ -573,6 +581,18 @@ function displayResults({ pageSize = CONFIG.PAGE_SIZE } = {}) {
 
 // A fresh view also distinguishes reopening the same skill from an earlier visit.
 let communityView = { rating: 0 };
+let skillDetailOpener = null;
+
+function closeSkillDetail() {
+    if (elements.modal.classList.contains('hidden')) return;
+    elements.modal.classList.add('hidden');
+    const opener = skillDetailOpener;
+    skillDetailOpener = null;
+    if (!opener || opener === document.body) return;
+    if (opener.isConnected) opener.focus?.();
+    // A filter change or removing a favorite can replace the original card.
+    if (document.activeElement !== opener) elements.searchInput.focus?.();
+}
 
 // Show skill detail modal with similar skills
 async function showSkillDetail(card) {
@@ -603,10 +623,10 @@ async function showSkillDetail(card) {
             <h4>Similar skills</h4>
             <div class="similar-grid">
                 ${similarSkills.map(s => `
-                    <div class="similar-card" data-install="${escapeHtml(s.i)}" data-branch="${escapeHtml(s.b || 'main')}" onclick="showSkillDetail(this)">
+                    <button type="button" aria-controls="skill-modal" class="similar-card" data-install="${escapeHtml(s.i)}" data-branch="${escapeHtml(s.b || 'main')}" onclick="showSkillDetail(this)">
                         <span class="similar-name">${escapeHtml(s.n)}</span>
                         <span class="similar-stars">${s.r > 0 ? '<svg class="ic" aria-hidden="true"><use href="#i-star"/></svg> ' + s.r.toLocaleString() : ''}</span>
-                    </div>
+                    </button>
                 `).join('')}
             </div>
         </div>
@@ -685,7 +705,12 @@ async function showSkillDetail(card) {
         </div>` : '<p role="status">Likes and comments are unavailable. Reload the page to try again.</p>'}
     `;
 
+    // Keep the original list trigger when following a related skill.
+    if (!card.classList?.contains?.('similar-card')) {
+        skillDetailOpener = card.querySelector?.('.skill-details') || document.activeElement;
+    }
     elements.modal.classList.remove('hidden');
+    elements.modalClose?.focus?.();
     if (!isListed) loadSkillSourceCopies(skill);
 
     // Load community stats and comments

@@ -704,6 +704,7 @@ eval(extract(skillSource, 'getGitHubUrl'));
 eval(extract(skillSource, 'shellQuote'));
 eval(extract(skillSource, 'getInstallCommand'));
 eval(extract(render, 'escapeHtml'));
+eval(extract(render, 'skillDetailsButton'));
 eval(extract(render, 'createSkillCard'));
 
 assert.strictEqual(
