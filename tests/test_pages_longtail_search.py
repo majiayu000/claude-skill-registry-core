@@ -108,6 +108,38 @@ function checkKeyboardShortcuts() {
     assert(node('modal-body').innerHTML.includes('acme/highlighted'));
     assert(!press(comment, '/'));
     assert(!press(node('modal-close'), '/'), 'shortcuts must not move focus behind the modal');
+    // Check both edges and simulate a pending post without reopening the modal.
+    function stop(extra = {}) {
+        return {
+            ...element(), tabIndex: 0, matches: s => s === ':disabled' && !!extra.disabled,
+            closest: s => s === '[inert]' && !!extra.inert,
+            getClientRects: () => extra.hidden ? [] : [{}],
+            focus() { context.document.activeElement = this; }, ...extra
+        };
+    }
+    const close = stop(), guide = stop(), draft = stop(), posting = {}, submit = stop(posting);
+    context.window.getComputedStyle = el => ({ visibility: el.visibility || 'visible' });
+    modal.querySelectorAll = () => [
+        close, guide, draft, submit, stop({ tabIndex: -1 }),
+        stop({ hidden: true }), stop({ inert: true }), stop({ visibility: 'hidden' })
+    ];
+    assert(press(close, 'Tab', { shiftKey: true }));
+    assert.strictEqual(context.document.activeElement, submit);
+    assert(press(submit, 'Tab'));
+    assert.strictEqual(context.document.activeElement, close);
+    assert(!press(guide, 'Tab'));
+    assert(!press(draft, 'Tab'));
+    posting.disabled = true;
+    assert(press(draft, 'Tab'));
+    assert.strictEqual(context.document.activeElement, close);
+    assert(press(close, 'Tab', { shiftKey: true }));
+    assert.strictEqual(context.document.activeElement, draft);
+    assert(!press(close, 'Tab', { ctrlKey: true, shiftKey: true }));
+    assert(press(page, 'Tab'));
+    assert.strictEqual(context.document.activeElement, close);
+    delete modal.querySelectorAll;
+    delete context.window.getComputedStyle;
+
     press(comment, 'Escape', { isComposing: true });
     assert(!modal.classList.contains('hidden'));
     press(comment, 'Escape');
