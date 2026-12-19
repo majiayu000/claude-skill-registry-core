@@ -337,6 +337,14 @@ function updateRegistryCountDisplay() {
     }
 }
 
+function setEmptySearchMessage(heading, advice) {
+    // A cached page may still have the older static empty state.
+    const title = document.getElementById('empty-search-heading');
+    const hint = document.getElementById('empty-search-advice');
+    if (title) title.textContent = heading;
+    if (hint) hint.textContent = advice;
+}
+
 function updateSearchScopeDisplay() {
     const included = Number(state.index?.includedCount || state.index?.s?.length || 0);
     const total = Number(state.index?.t || included);
@@ -346,6 +354,12 @@ function updateSearchScopeDisplay() {
         : `Searching ${included.toLocaleString()} highlighted of ${total.toLocaleString()} source entries`;
     elements.searchAllBtn.textContent = full ? 'All source entries loaded' : `Search all ${total.toLocaleString()}`;
     elements.searchAllBtn.disabled = full;
+    if (full) {
+        setEmptySearchMessage('No skills found', 'Try different keywords or clear a filter.');
+    } else {
+        setEmptySearchMessage('No matches in highlights',
+            'Try different keywords, clear a filter, or use Search all to check the full catalog.');
+    }
 }
 
 function configureSourceFilter(stats) {
@@ -545,6 +559,7 @@ async function activateFullSearch() {
     state.fullSearchError = null;
     elements.searchAllBtn.disabled = true;
     elements.searchAllBtn.textContent = 'Loading all shards…';
+    setEmptySearchMessage('Checking the full catalog…', 'Results will update when the search finishes.');
     elements.searchScope.textContent = 'Loading the complete offline search index…';
     state.fullSearchPromise = (async () => {
         try {
@@ -572,6 +587,8 @@ async function activateFullSearch() {
             state.fullSearchError = error;
             elements.searchScope.textContent = `Full search failed: ${error.message}`;
             elements.searchAllBtn.textContent = 'Retry Search all';
+            setEmptySearchMessage('Full search unavailable',
+                'Use Retry Search all to check the full catalog, or try different keywords.');
             elements.searchAllBtn.disabled = false;
             if (state.currentQuery && state.results.length === 0) {
                 elements.emptyState.classList.remove('hidden');

@@ -370,12 +370,13 @@ responses.set('search-index-lite.json', {
   let rerunQuery = '';
   const actionRunner = new Function(
     'state', 'elements', 'loadFullSearchIndex', 'Fuse', 'CONFIG',
-    'updateSearchScopeDisplay', 'search', 'hasActiveFilters', 'searchWithFiltersOnly',
-    `${extract(app, 'activateFullSearch')}; return activateFullSearch;`
+    'updateSearchScopeDisplay', 'search', 'hasActiveFilters', 'searchWithFiltersOnly', 'document',
+    `${extract(app, 'setEmptySearchMessage')}; ${extract(app, 'activateFullSearch')}; return activateFullSearch;`
   )(
     actionState, actionElements, async () => full,
     class { constructor(skills) { fuseSize = skills.length; } }, CONFIG,
-    () => {}, query => { rerunQuery = query; }, () => false, async () => {}
+    () => {}, query => { rerunQuery = query; }, () => false, async () => {},
+    { getElementById: () => null }
   );
   await actionRunner();
   assert.strictEqual(actionState.index.s.length, 4);
