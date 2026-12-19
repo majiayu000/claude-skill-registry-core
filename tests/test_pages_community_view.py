@@ -26,9 +26,11 @@ let click, stars, rendered;
 
 function element(install = '') {
     const classes = new Set();
+    const attrs = new Map();
     return {
         textContent: '', value: '', innerHTML: '',
-        getAttribute: key => key === 'data-install' ? install : null,
+        getAttribute: key => key === 'data-install' ? install : attrs.get(key) ?? null,
+        setAttribute: (key, value) => attrs.set(key, String(value)),
         classList: {
             contains: name => classes.has(name), add: name => classes.add(name),
             remove: name => classes.delete(name),
@@ -50,6 +52,7 @@ const body = {
             nodes.set(id, element(install));
         }
         stars = Array.from({ length: 5 }, () => element());
+        this.ratingMarkup = markup;
     }
 };
 const node = id => nodes.get(id);
@@ -106,6 +109,24 @@ function post(text) {
     const stats = deferred();
     db.getSkillStats = () => stats.promise;
     await open('a');
+    // Star choices must be native buttons with distinct accessible names.
+    assert.match(body.ratingMarkup, /role="group" aria-label="Rating \(optional\)"/);
+    const choices = [...body.ratingMarkup.matchAll(/<button\b([^>]*)>/g)]
+        .map(match => match[1]).filter(attrs => attrs.includes('class="rating-star"'));
+    assert.equal(choices.length, 5);
+    choices.forEach((attrs, index) => {
+        assert.match(attrs, /type="button"/);
+        assert.doesNotMatch(attrs, /\bdisabled\b|tabindex="-1"/);
+        assert(attrs.includes('data-rating="' + (index + 1) + '"'));
+        assert(attrs.includes('aria-label="' + (index + 1) + ' out of 5 stars"'));
+        assert.match(attrs, /aria-pressed="false"/);
+    });
+    const pressed = () => stars.map(s => s.getAttribute('aria-pressed'));
+    rate(5);
+    assert.deepEqual(pressed(), ['false', 'false', 'false', 'false', 'true']);
+    rate(2);
+    assert.deepEqual(pressed(), ['false', 'true', 'false', 'false', 'false']);
+    assert.equal(stars.filter(s => s.classList.contains('active')).length, 2);
     rate(5);
     db.getSkillStats = getSkillStats;
     await open('b');
@@ -163,6 +184,7 @@ function post(text) {
         await post('current');
         assert.deepEqual(sent.at(-1), ['acme/b', 'current', 'Anonymous', 4]);
         assert.equal(stars.filter(s => s.classList.contains('active')).length, 0);
+        assert.deepEqual(pressed(), Array(5).fill('false'));
     }
 
     // The opening read may finish after a write to the same detail.
@@ -184,6 +206,7 @@ function post(text) {
     assert.equal(node('comment-content').value, 'new draft');
     assert.equal(node('comment-nickname').value, 'Second');
     assert.equal(stars.filter(s => s.classList.contains('active')).length, 4);
+    assert.deepEqual(pressed(), ['false', 'false', 'false', 'true', 'false']);
     opening.resolve(await getComments('obsolete'));
     await turn();
     assert.match(node('comments-list').innerHTML, /accepted/);

@@ -669,12 +669,12 @@ async function showSkillDetail(card) {
             <h4>Comments</h4>
             <div class="comment-form">
                 <input type="text" id="comment-nickname" placeholder="Nickname (optional)" maxlength="30">
-                <div class="rating-input" id="rating-input">
-                    <span class="rating-star" data-rating="1">☆</span>
-                    <span class="rating-star" data-rating="2">☆</span>
-                    <span class="rating-star" data-rating="3">☆</span>
-                    <span class="rating-star" data-rating="4">☆</span>
-                    <span class="rating-star" data-rating="5">☆</span>
+                <div class="rating-input" id="rating-input" role="group" aria-label="Rating (optional)">
+                    <button type="button" class="rating-star" data-rating="1" aria-label="1 out of 5 stars" aria-pressed="false">☆</button>
+                    <button type="button" class="rating-star" data-rating="2" aria-label="2 out of 5 stars" aria-pressed="false">☆</button>
+                    <button type="button" class="rating-star" data-rating="3" aria-label="3 out of 5 stars" aria-pressed="false">☆</button>
+                    <button type="button" class="rating-star" data-rating="4" aria-label="4 out of 5 stars" aria-pressed="false">☆</button>
+                    <button type="button" class="rating-star" data-rating="5" aria-label="5 out of 5 stars" aria-pressed="false">☆</button>
                 </div>
                 <textarea id="comment-content" placeholder="Share your thoughts about this skill..." maxlength="500"></textarea>
                 <button class="submit-comment-btn" data-install="${escapeHtml(install)}" onclick="handleSubmitComment(event)">Post Comment</button>
@@ -808,6 +808,8 @@ function updateRatingDisplay(rating) {
     document.querySelectorAll('.rating-star').forEach((star, index) => {
         star.textContent = index < rating ? '★' : '☆';
         star.classList.toggle('active', index < rating);
+        // All stars through the rating are filled, but only one value is selected.
+        star.setAttribute('aria-pressed', String(index + 1 === rating));
     });
 }
 
