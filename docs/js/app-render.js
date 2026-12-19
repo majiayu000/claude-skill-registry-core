@@ -6,7 +6,10 @@
 // Show featured skills
 function showFeatured() {
     elements.featuredSection.classList.remove('hidden');
-    elements.featuredList.innerHTML = state.featured.slice(0, 12).map(skill =>
+    const notice = state.featuredIncomplete
+        ? '<p class="section-note" role="status">Some featured skills are unavailable. You can still search the catalog.</p>'
+        : '';
+    elements.featuredList.innerHTML = notice + state.featured.slice(0, 12).map(skill =>
         createSkillCard(skill, true)
     ).join('');
 }
@@ -48,7 +51,9 @@ async function showLeaderboard(categoryFilter = elements.leaderboardCategory.val
         if (requestToken !== state.leaderboardRequestToken) return;
         elements.leaderboardStatus.textContent = categoryFilter
             ? 'Top skills from the first stars-ranked category part'
-            : 'Top skills from the featured catalog — no full-index download';
+            : state.featuredIncomplete
+                ? 'The featured ranking is incomplete. Reload the page to try again.'
+                : 'Top skills from the featured catalog — no full-index download';
     } catch (error) {
         if (requestToken !== state.leaderboardRequestToken) return;
         if (categoryFilter) {

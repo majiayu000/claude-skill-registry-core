@@ -31,7 +31,7 @@ const fixtures = {
     'plugins.json': { plugins: [] }
 };
 
-async function start(raw, fault = '') {
+async function start(raw, fault = '', featuredResponse = null) {
     const nodes = new Map();
     function node(name) {
         if (!nodes.has(name)) {
@@ -76,6 +76,7 @@ async function start(raw, fault = '') {
         console: { error: (...args) => errors.push(args) }, performance: { now: () => 0 },
         fetch: async url => {
             requests.push(url);
+            if (url === 'featured.json' && featuredResponse) return featuredResponse;
             return { ok: true, json: async () => fixtures[url] };
         },
         Fuse: function (items) {
@@ -86,11 +87,11 @@ async function start(raw, fault = '') {
     // The final expression in app.js starts init(); wait for the real startup.
     for (const script of scripts) await vm.runInContext(script, context);
     const state = vm.runInContext('state', context);
-    assert.equal(errors.length, 0);
+    assert.equal(errors.length, 0, 'optional data should never abort a working search');
     assert.equal(state.isLoading, false);
     assert.equal(state.currentView, 'search');
     assert.equal(node('search-all-btn').disabled, false);
-    assert.match(node('featured-list').innerHTML, /Review Kit/);
+    if (!featuredResponse) assert.match(node('featured-list').innerHTML, /Review Kit/);
     assert.match(node('search-results').innerHTML, /Review Kit/);
     assert.deepEqual(requests.sort(), Object.keys(fixtures).sort());
     assert.deepEqual(writes, [], 'startup must not repair or replace stored data');
@@ -143,6 +144,32 @@ async function start(raw, fault = '') {
         page.context.toggleFavorite({ currentTarget: pressed, stopPropagation() {} });
         assert.equal(doc.activeElement?.path, expected);
         assert.deepEqual(Array.from(page.state.favorites), paths.filter((_, i) => i !== index));
+    }
+
+    // A bad optional feed must not replace a good search index with a load error.
+    // Favorites and the global ranking also consume those rows after startup.
+    const bonus = { ...skill, name: 'Extra', install: 'team/extra', stars: 5 };
+    const response = data => ({ ok: true, json: async () => data });
+    for (const [reply, keepBonus] of [
+        [response(null), false], [response({ skills: {} }), false],
+        [{ ...response({ skills: [bonus] }), ok: false, status: 503 }, false],
+        [response({ skills: [null, bonus, { ...bonus, tags: 'wrong' }] }), true],
+        [response({ skills: [{ ...bonus, install: 42 }, bonus] }), true],
+        [response({ skills: [bonus], count: 2 }), true]
+    ]) {
+        const page = await start(JSON.stringify([id, bonus.install]), '', reply);
+        const open = view => page.node('nav-tabs').listeners.click({
+            target: { closest: () => ({ dataset: { view } }) }
+        });
+        assert.match(page.node('featured-list').innerHTML, /featured skills are unavailable/);
+        assert.deepEqual(Array.from(page.state.featured, item => item.install), keepBonus ? [bonus.install] : []);
+        open('favorites');
+        assert.match(page.node('favorites-list').innerHTML, /Review Kit/);
+        assert.equal(page.node('favorites-list').innerHTML.includes('Extra'), keepBonus);
+        open('leaderboard');
+        assert.match(page.node('leaderboard-status').textContent, /ranking is incomplete/);
+        assert.equal(page.node('leaderboard-list').innerHTML.includes('Extra'), keepBonus);
+        assert.deepEqual(page.writes, []);
     }
 
     const valid = await start(JSON.stringify([id, 'local/other']));
