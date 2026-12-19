@@ -423,10 +423,34 @@ async function checkDetailTriggers() {
     assert.match(node('result-count').textContent, /Searching/);
     assert.deepStrictEqual(scanned, []);
     assert.strictEqual(resumes.length, 2);
+    const area = node('search-results');
+    const body = context.document.body = element();
+    let markup = area.innerHTML, card, heart;
+    function paint(html) {
+        markup = html;
+        if (context.document.activeElement === heart) context.document.activeElement = body;
+        assert(html.includes('data-install="owner/second"'));
+        card = {...element(), dataset: { install: 'owner/second', branch: 'main' }};
+        heart = {...element(), closest: selector => selector === '.skill-card' ? card : null,
+            getAttribute: () => null, focus: () => { context.document.activeElement = heart; }};
+        card.querySelector = selector => selector === 'button.favorite-btn' ? heart : null;
+    }
+    paint(markup);
+    Object.defineProperty(area, 'innerHTML', { configurable: true, get: () => markup, set: paint });
+    area.contains = target => target === card || target === heart;
+    area.querySelectorAll = selector => selector === '.skill-card' ? [card] : [];
+    const focusedPreview = heart;
+    focusedPreview.focus();
     const resumeOld = resumes.shift();
     const latest = context.waitForSearchCompletion();
     while (resumes.length) { resumes.shift()(); await settle(); }
     assert.strictEqual(await latest, true);
+    assert.notStrictEqual(heart, focusedPreview);
+    assert.strictEqual(context.document.activeElement, heart, 'focus follows the reranked skill');
+    delete area.innerHTML;
+    area.innerHTML = markup;
+    delete area.contains;
+    delete area.querySelectorAll;
     assert.strictEqual(names(), 'best,second,second-copy');
     assert.strictEqual(node('result-count').textContent, '3 results');
     resumeOld();
