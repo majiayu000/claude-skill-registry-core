@@ -908,7 +908,9 @@ elements.tagFilter.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && e.target.value.trim()) {
         e.preventDefault();
-        const tag = e.target.value.trim().toLowerCase();
+        // Cards and active filters display #tag. Accept that spelling without
+        // adding a second #, but leave a lone # and embedded hashes (C#) intact.
+        const tag = e.target.value.trim().replace(/^#(?=\S)/, '').toLowerCase();
         if (!state.currentTagFilters.includes(tag)) {
             state.currentTagFilters.push(tag);
             renderActiveTags();

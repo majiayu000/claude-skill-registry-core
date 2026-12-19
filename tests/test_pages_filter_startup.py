@@ -24,7 +24,7 @@ const lite = {
     raw_count: 7, included_count: 2, limit: 2, dedupe_key: 'install|branch',
     skills: [
         { n: 'Charts', i: 'acme/plot', c: 'oth', r: 2, g: ['数据'] },
-        { n: 'Draft', i: 'acme/doc', c: 'oth', r: 10, g: ['write'] }
+        { n: 'Draft', i: 'acme/doc', c: 'oth', r: 10, g: ['write', 'C#', '#literal'] }
     ]
 };
 
@@ -57,9 +57,17 @@ async function check(action, target, resultCount) {
         Fuse: function() { this.search = () => { throw Error('No keyword'); }; }
     });
     const stars = node('stars-filter'), tags = node('tag-filter');
-    if (action === 'tag') {
-        tags.value = '数据';
-        tags.listeners.keydown({ key: 'Enter', target: tags, preventDefault() {} });
+    if (Array.isArray(action)) {
+        for (const value of action) {
+            tags.value = value;
+            tags.listeners.keydown({ key: 'Enter', target: tags, preventDefault() {} });
+            assert.equal(tags.value, '');
+        }
+        const chips = node('active-tags').innerHTML;
+        assert.equal((chips.match(/class="active-tag"/g) || []).length, 1);
+        if (action[0] === '#数据') assert(chips.includes('data-tag="数据"'));
+        if (action[0] === '#') assert(chips.includes('data-tag="#"'));
+        if (action[0] === '##literal') assert(chips.includes('data-tag="#literal"'));
     } else {
         stars.value = action === 'empty' ? '500+' : '10+';
         stars.listeners.change({ target: stars });
@@ -82,7 +90,13 @@ async function check(action, target, resultCount) {
 
 (async () => {
     await check('stars', 'Draft', '1 results in highlighted index');
-    await check('tag', 'Charts', '1 results in highlighted index');
+    await check(['数据'], 'Charts', '1 results in highlighted index');
+    await check(['#数据'], 'Charts', '1 results in highlighted index');
+    await check(['#数据', '数据'], 'Charts', '1 results in highlighted index');
+    await check(['  #WrItE  ', 'write'], 'Draft', '1 results in highlighted index');
+    await check(['C#', '#C#'], 'Draft', '1 results in highlighted index');
+    await check(['#'], 'Draft', '1 results in highlighted index');
+    await check(['##literal'], 'Draft', '1 results in highlighted index');
     await check('empty', '', '0 results in highlighted index');
     await check('clear', '', '');
     await check('tab', '', '');
