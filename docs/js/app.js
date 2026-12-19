@@ -773,7 +773,19 @@ elements.sortFilter.addEventListener('change', (e) => {
     runFilterSearch();
 });
 
-elements.loadMoreBtn.addEventListener('click', displayResults);
+elements.loadMoreBtn.addEventListener('click', (event) => {
+    // New cards precede the trigger in tab order. On keyboard activation,
+    // give Tab a starting point in the new page without adding a tab stop.
+    const keyboard = event?.detail === 0 && document.activeElement === elements.loadMoreBtn;
+    const start = state.displayedCount;
+    displayResults();
+    if (!keyboard) return;
+    const firstNew = elements.searchResults.children[start];
+    if (firstNew) {
+        firstNew.tabIndex = -1;
+        firstNew.focus();
+    }
+});
 elements.searchAllBtn.addEventListener('click', () => {
     pausedSubmission = null;
     // Use any text still waiting on the debounce timer. A miss and this
