@@ -172,6 +172,21 @@ function post(text) {
     assert.equal(node('comment-content').value, '');
     assert.equal(node(button).disabled, false);
 
+    // An optional rating can be removed without abandoning the draft.
+    assert.match(rendered, /<button type="button" class="btn clear-rating">Clear rating<\/button>/);
+    node('comment-nickname').value = 'Jane';
+    node('comment-content').value = 'keep this';
+    rate(3);
+    const clear = element();
+    clear.classList.add('clear-rating');
+    click({ target: clear });
+    assert.equal(stars.filter(s => s.classList.contains('active')).length, 0);
+    assert.equal(node('comment-nickname').value, 'Jane');
+    assert.equal(node('comment-content').value, 'keep this');
+    assert.equal(sent.length, 1);
+    await post(node('comment-content').value);
+    assert.deepEqual(sent.at(-1), ['acme/b', 'keep this', 'Jane', null]);
+
     // The install path can be identical on a second visit. A path check alone
     // would still let the earlier response replace newer comments.
     const stale = deferred();

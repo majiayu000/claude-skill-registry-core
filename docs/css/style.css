@@ -1917,6 +1917,8 @@ input, select, textarea {
 
 .rating-input {
     display: flex;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 4px;
     font-size: 22px;
     line-height: 1;
