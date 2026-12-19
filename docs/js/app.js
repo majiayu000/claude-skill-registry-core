@@ -843,7 +843,7 @@ elements.tagFilter.addEventListener('keydown', (e) => {
 function renderActiveTags() {
     elements.activeTags.innerHTML = state.currentTagFilters.map(tag => {
         const safe = escapeHtml(tag);
-        return `<span class="active-tag">#${safe}<button class="remove-tag-btn" data-tag="${safe}">&times;</button></span>`;
+        return `<span class="active-tag">#${safe}<button type="button" class="remove-tag-btn" data-tag="${safe}" aria-label="Remove tag ${safe}">&times;</button></span>`;
     }).join('');
 }
 
@@ -851,8 +851,17 @@ elements.activeTags.addEventListener('click', (e) => {
     const btn = e.target.closest('.remove-tag-btn');
     if (btn) {
         const tag = btn.dataset.tag;
+        const buttons = Array.from(elements.activeTags.querySelectorAll('.remove-tag-btn'));
+        const focused = buttons.indexOf(document.activeElement);
+        const removed = buttons.indexOf(btn);
         state.currentTagFilters = state.currentTagFilters.filter(t => t !== tag);
         renderActiveTags();
+        if (focused !== -1) {
+            // Keep the same chip, or its next (then previous) neighbor if removed.
+            const remaining = elements.activeTags.querySelectorAll('.remove-tag-btn');
+            const index = focused > removed ? focused - 1 : focused;
+            (remaining[Math.min(index, remaining.length - 1)] || elements.tagFilter).focus();
+        }
         runFilterSearch();
     }
 });
