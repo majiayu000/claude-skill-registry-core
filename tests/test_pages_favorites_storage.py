@@ -100,6 +100,48 @@ async function start(raw, fault = '') {
         assert.deepEqual(Array.from(state.favorites), []);
     }
 
+    // Removing a focused favorite should move to the next heart, the last
+    // remaining heart, or the Favorites tab. A modal must keep its focus.
+    for (const [paths, index, expected, inDialog] of [
+        [[id, 'local/b', 'local/c'], 1, 'local/c', false],
+        [[id, 'local/b'], 1, id, false],
+        [[id], 0, 'tab', false],
+        [[id, 'local/b'], 0, 'dialog', true]
+    ]) {
+        const page = await start(JSON.stringify(paths));
+        const list = page.node('favorites-list');
+        const doc = page.context.document;
+        const button = path => ({
+            getAttribute: key => key === 'data-install' ? path : null,
+            classList: { toggle() {} }, path,
+            focus() { doc.activeElement = this; }
+        });
+        const tab = button('tab');
+        page.node('nav-tabs').querySelector = selector => {
+            assert.equal(selector, '[data-view="favorites"]');
+            return tab;
+        };
+        let hearts = [];
+        list.querySelectorAll = selector => {
+            assert.equal(selector, '.favorite-btn[data-install]');
+            return hearts;
+        };
+        Object.defineProperty(list, 'innerHTML', { set(html) {
+            if (hearts.includes(doc.activeElement)) doc.activeElement = null;
+            hearts = Array.from(html.matchAll(/<button[^>]*class="favorite-btn[^"]*" data-install="([^"]+)"/g),
+                match => button(match[1]));
+        } });
+        page.state.currentView = 'favorites';
+        page.context.showFavorites();
+        assert.equal(hearts.length, paths.length);
+        const pressed = inDialog ? button(paths[index]) : hearts[index];
+        if (inDialog) pressed.path = 'dialog';
+        pressed.focus();
+        page.context.toggleFavorite({ currentTarget: pressed, stopPropagation() {} });
+        assert.equal(doc.activeElement?.path, expected);
+        assert.deepEqual(Array.from(page.state.favorites), paths.filter((_, i) => i !== index));
+    }
+
     const valid = await start(JSON.stringify([id, 'local/other']));
     assert.deepEqual(Array.from(valid.state.favorites), [id, 'local/other']);
     assert.match(valid.node('featured-list').innerHTML, /favorite-btn active/);
