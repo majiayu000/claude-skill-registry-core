@@ -51,6 +51,11 @@ const body = {
                           'comment-nickname', 'comment-content', button]) {
             nodes.set(id, element(install));
         }
+        nodes.delete('comment-post-status');
+        if (markup.includes('id="comment-post-status" role="status"')) {
+            nodes.set('comment-post-status', element());
+        }
+        nodes.get('like-count').textContent = markup.match(/id="like-count">([^<]*)<\/span>/)[1];
         stars = Array.from({ length: 5 }, () => element());
         this.ratingMarkup = markup;
     }
@@ -208,6 +213,52 @@ function post(text) {
         assert.deepEqual(pressed(), Array(5).fill('false'));
     }
 
+    // A failed stats read falls back to zero even when the page succeeds.
+    // The page is capped at 20, so it does not prove the exact total.
+    db.getSkillStats = async () => ({ comments_count: 0 });
+    db.getComments = async () => Array.from({ length: 20 }, (_, i) =>
+        ({ content: 'note ' + i, nickname: 'Test', created_at: '2026-12-01' }));
+    db.addComment = addComment;
+    await open('a');
+    await turn();
+    assert.equal(node('comment-count-display').textContent, '20 comments shown');
+    assert.match(node('comments-list').innerHTML, /note 19/);
+    await post('accepted');
+    assert.equal(node('comment-count-display').textContent, '20 comments shown');
+    db.getSkillStats = async () => ({ comments_count: 41 });
+    await open('b');
+    await turn();
+    assert.equal(node('comment-count-display').textContent, '41 comments');
+    db.getSkillStats = getSkillStats;
+    db.getComments = getComments;
+
+    // A successful post need not be on the newest page. Matching text alone
+    // is not proof of delivery, and a stale page must not encourage a retry.
+    const receipt = () => node('comment-post-status')?.textContent || '';
+    const recent = Array.from({ length: 20 }, (_, i) =>
+        ({ id: 'r-' + i, content: 'same text', nickname: 'Anonymous', created_at: '2026-12-01' }));
+    db.getSkillStats = async () => ({ comments_count: 48 });
+    db.getComments = async () => recent;
+    db.addComment = async () => ({ success: true, id: 'just-posted' });
+    await open('a');
+    await turn();
+    await post('same text');
+    assert.match(receipt(), /Comment posted.*among the comments shown/);
+    assert.equal(node('comments-list').innerHTML.split('class="comment-item"').length - 1, 20);
+    assert.equal(node('comment-content').value, '');
+    assert.deepEqual(alerts, []);
+    db.getComments = async () => [{ ...recent[0], id: 'just-posted' }, ...recent.slice(1)];
+    await post('same text');
+    assert.equal(receipt(), '');
+    db.getComments = async () => [{ ...recent[0], id: null }];
+    await post('same text');
+    assert.equal(receipt(), ''); // No ID to compare, so do not claim it is missing.
+    db.getComments = async () => [];
+    await post('same text');
+    assert.equal(receipt(), '');
+    assert.match(node('comments-list').innerHTML, /Comment posted.*refresh/);
+    Object.assign(db, { getSkillStats, getComments, addComment });
+
     // The opening read may finish after a write to the same detail.
     const opening = deferred();
     const writing = deferred();
@@ -287,14 +338,11 @@ function post(text) {
     assert.match(node('comment-count-display').textContent, /^43\b/);
     assert.match(node('comments-list').innerHTML, /Comment posted.*refresh/);
 
-    // Use the actual page reader with a deterministic synthetic query chain.
-    // Evaluate only this function: do not initialize SDK, auth or storage.
+    // Exercise only the two read functions; do not initialize SDK, auth or storage.
     const source = fs.readFileSync('docs/js/supabase-client.js', 'utf8');
-    const begin = source.indexOf('async function getComments(');
-    const end = source.indexOf('\n}', begin) + 2;
-    assert(begin >= 0 && end > begin);
-    let response;
+    let response, statsResponse;
     const query = {
+        rpc() { return statsResponse; },
         from() { return this; }, select() { return this; }, eq() { return this; },
         order() { return this; },
         range(start, stop) {
@@ -303,8 +351,14 @@ function post(text) {
             return response;
         }
     };
-    db.getComments = vm.runInNewContext('(' + source.slice(begin, end) + ')',
-        {supabaseClient: query, console: {error() {}}});
+    function reader(name) {
+        const begin = source.indexOf('async function ' + name + '(');
+        const end = source.indexOf('\n}', begin) + 2;
+        assert(begin >= 0 && end > begin);
+        return vm.runInNewContext('(' + source.slice(begin, end) + ')',
+            {supabaseClient: query, initAuth: async () => {}, console: {error() {}}});
+    }
+    db.getComments = reader('getComments');
     db.getSkillStats = getSkillStats;
     for (response of [{error: Error('offline')}, {data: null}, {data: {}}]) {
         assert.equal((await db.getComments('acme/a')).length, 0);
@@ -334,6 +388,56 @@ function post(text) {
     await open('b');
     await turn();
     assert.match(node('comments-list').innerHTML, /recovered/);
+
+    // If both reads fail, the fallback zero is not evidence for a count.
+    db.getSkillStats = reader('getSkillStats');
+    // Do not show a public zero while the details RPC is pending or unavailable.
+    const pendingStats = deferred();
+    statsResponse = pendingStats.promise;
+    await open('b');
+    assert.equal(node('like-count').textContent, '—');
+    pendingStats.resolve({data: {likes_count: 0, comments_count: 0}});
+    await turn();
+    assert.equal(node('like-count').textContent, 0);
+    for (const count of [null, false, '5', -1, 1.3, {}, []]) {
+        statsResponse = {data: {likes_count: count, comments_count: 0}};
+        await open('b');
+        await turn();
+        assert.equal(node('like-count').textContent, '—');
+    }
+    statsResponse = response = { error: Error('unauthorized') };
+    assert.equal((await db.getSkillStats('acme/b')).comments_count, 0);
+    await open('b');
+    await turn();
+    assert.equal(node('like-count').textContent, '—');
+    assert.equal(node('comment-count-display').textContent, 'Comments');
+    assert.match(node('comments-list').innerHTML, /Could not load comments/);
+    await post('accepted');
+    assert.equal(node('comment-count-display').textContent, 'Comment posted');
+    assert.match(node('comments-list').innerHTML, /Comment posted.*refresh/);
+    assert.equal(node('comment-content').value, '');
+    response = { data: await getComments('visible') };
+    await post('again');
+    assert.equal(node('comment-count-display').textContent, '1 comment shown');
+    assert.match(node('comments-list').innerHTML, /visible/);
+    response = { data: [null] };
+    await post('accepted');
+    assert.match(node('comments-list').innerHTML, /Comment posted.*refresh/);
+    assert.deepEqual(alerts, []);
+
+    // A real empty result is different, and a rejected write keeps the draft.
+    statsResponse = { data: { comments_count: 0 } };
+    response = { data: [] };
+    await open('b');
+    await turn();
+    assert.equal(node('comment-count-display').textContent, '0 comments');
+    assert.match(node('comments-list').innerHTML, /No comments yet/);
+    db.addComment = async () => ({ success: false });
+    await post('keep this draft');
+    assert.equal(node('comment-content').value, 'keep this draft');
+    assert.equal(node('comment-count-display').textContent, '0 comments');
+    assert.doesNotMatch(node('comments-list').innerHTML, /Comment posted/);
+    assert.deepEqual(alerts, ['Failed to post comment. Please try again.']);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=ROOT,

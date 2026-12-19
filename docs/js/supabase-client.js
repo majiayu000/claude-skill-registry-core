@@ -366,9 +366,10 @@ async function syncFavoritesToCloud() {
 /**
  * 获取技能统计
  * @param {string} skillInstall
- * @returns {Promise<{likes_count, comments_count, liked, favorited}>}
+ * @param {{reportFailure?: boolean}} options 读取失败时可选择返回 null，避免误报为零。
+ * @returns {Promise<{likes_count, comments_count, liked, favorited}|null>}
  */
-async function getSkillStats(skillInstall) {
+async function getSkillStats(skillInstall, { reportFailure = false } = {}) {
     try {
         await initAuth();
 
@@ -380,6 +381,7 @@ async function getSkillStats(skillInstall) {
         if (error) throw error;
         return data;
     } catch (error) {
+        if (reportFailure) return null;
         return {
             likes_count: 0,
             comments_count: 0,

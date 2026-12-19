@@ -710,9 +710,9 @@ async function showSkillDetail(card) {
         <div class="community-stats" id="community-stats-${escapeHtml(install).replace(/[^a-zA-Z0-9]/g, '-')}">
             <button class="like-btn" id="like-btn" data-install="${escapeHtml(install)}" onclick="handleLike(event)">
                 <span class="like-icon" aria-hidden="true"><svg class="ic"><use href="#i-thumb"/></svg></span>
-                <span class="like-count" id="like-count">0</span>
+                <span class="like-count" id="like-count">—</span>
             </button>
-            <span class="comment-count" id="comment-count-display">0 comments</span>
+            <span class="comment-count" id="comment-count-display">Comments</span>
         </div>
         <div id="like-status" role="status"></div>` : ''}
 
@@ -748,6 +748,7 @@ async function showSkillDetail(card) {
                 <textarea id="comment-content" placeholder="Share your thoughts about this skill..." maxlength="500"></textarea>
                 <button class="submit-comment-btn" data-install="${escapeHtml(install)}" onclick="handleSubmitComment(event)">Post Comment</button>
             </div>
+            <div id="comment-post-status" role="status"></div>
             <div class="comments-list" id="comments-list">
                 <div class="loading-comments">Loading comments...</div>
             </div>
@@ -799,13 +800,44 @@ async function loadSkillSourceCopies(skill) {
     }
 }
 
+async function readDetailStats(install) {
+    try {
+        return await window.SkillsDB.getSkillStats(install, { reportFailure: true });
+    } catch {
+        return null;
+    }
+}
+
 // Keep a failed read distinct from an empty page, without changing the
 // default paging or the fallback for other callers of SkillsDB.getComments.
 async function readDetailComments(install) {
     try {
-        return await window.SkillsDB.getComments(install, undefined, undefined, { reportFailure: true });
+        const comments = await window.SkillsDB.getComments(install, undefined, undefined, { reportFailure: true });
+        // Malformed rows must not turn an acknowledged post into a failed post.
+        if (!Array.isArray(comments) || comments.some(row =>
+            typeof row?.content !== 'string' ||
+            (row.rating != null && (!Number.isInteger(row.rating) || row.rating < 1 || row.rating > 5))
+        )) return null;
+        return comments;
     } catch {
         return null;
+    }
+}
+
+// undefined = opening stats pending, null = no reliable total. A capped
+// comments page can disprove a total but cannot supply a replacement.
+function updateCommentCount(view, total, comments, posted = false) {
+    const minimum = Math.max(comments?.length || 0, posted ? 1 : 0);
+    view.commentCount = Number.isSafeInteger(total) && total >= minimum ? total : null;
+
+    const display = document.getElementById('comment-count-display');
+    if (!display) return;
+    if (view.commentCount !== null) {
+        display.textContent = `${total} ${total === 1 ? 'comment' : 'comments'}`;
+    } else if (Array.isArray(comments) && (!posted || comments.length)) {
+        display.textContent = `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'} shown`;
+    } else {
+        display.textContent = posted ? 'Comment posted' : 'Comments';
     }
 }
 
@@ -816,28 +848,27 @@ async function loadCommunityData(install) {
 
     try {
         // Load stats
-        const stats = await window.SkillsDB.getSkillStats(install);
+        const stats = await readDetailStats(install);
         if (view !== communityView) return;
         const likeBtn = document.getElementById('like-btn');
         const likeCount = document.getElementById('like-count');
-        const commentCountDisplay = document.getElementById('comment-count-display');
 
-        if (likeBtn && likeCount && !view.likeUpdated) {
-            likeCount.textContent = stats.likes_count || 0;
+        if (stats && likeBtn && likeCount && !view.likeUpdated) {
+            // An absent tally is not a confirmed public zero.
+            likeCount.textContent = Number.isSafeInteger(stats.likes_count) && stats.likes_count >= 0
+                ? stats.likes_count : '—';
             if (stats.liked) {
                 likeBtn.classList.add('liked');
             }
         }
         // A successful post owns both the count and the comment list from now on.
         if (view.commentsUpdated) return;
-        view.commentCount = Number(stats.comments_count || 0);
-        if (commentCountDisplay) {
-            commentCountDisplay.textContent = `${view.commentCount} comments`;
-        }
+        updateCommentCount(view, stats?.comments_count);
 
         // Load comments
         const comments = await readDetailComments(install);
         if (view !== communityView || view.commentsUpdated) return;
+        updateCommentCount(view, view.commentCount, comments);
         renderComments(comments);
 
     } catch (error) {
@@ -919,6 +950,9 @@ async function handleSubmitComment(event) {
 
     const nickname = draft.nickname.trim() || 'Anonymous';
 
+    const receipt = document.getElementById('comment-post-status');
+    if (receipt) receipt.textContent = '';
+
     // Disable button
     submitBtn.disabled = true;
     submitBtn.textContent = 'Posting...';
@@ -929,6 +963,7 @@ async function handleSubmitComment(event) {
 
         if (result.success) {
             view.commentsUpdated = true;
+            if (receipt) receipt.textContent = 'Comment posted. Refreshing comments…';
             // The form stays editable while posting. Preserve a newer draft.
             if (contentInput.value === draft.content && nicknameInput.value === draft.nickname
                 && view.rating === draft.rating) {
@@ -940,19 +975,22 @@ async function handleSubmitComment(event) {
 
             // If the opening stats are still pending, read the total after the
             // write instead of adding one to a placeholder (or a paged list).
-            const [{ value: comments }, { value: stats }] = await Promise.allSettled([
+            const [comments, stats] = await Promise.all([
                 readDetailComments(install),
-                view.commentCount === undefined ? window.SkillsDB.getSkillStats(install) : null
+                view.commentCount === undefined ? readDetailStats(install) : null
             ]);
             if (view !== communityView) return;
             // A failed refresh must not report the successful post as failed.
+            const count = view.commentCount === undefined ? stats?.comments_count
+                : view.commentCount === null ? null : view.commentCount + 1;
+            updateCommentCount(view, count, comments, true);
             renderComments(comments, true);
-            const count = view.commentCount === undefined
-                ? Number(stats?.comments_count || 0) : view.commentCount + 1;
-            view.commentCount = Math.max(count, comments?.length || 1);
-            const commentCountDisplay = document.getElementById('comment-count-display');
-            if (commentCountDisplay) {
-                commentCountDisplay.textContent = `${view.commentCount} comments`;
+            if (receipt) {
+                // A full or stale page may omit a successful write. Match the RPC
+                // ID, not the text: another person can post an identical comment.
+                const missing = result.id && comments?.length
+                    && comments.every(row => row.id && row.id !== result.id);
+                receipt.textContent = missing ? 'Comment posted. It isn’t among the comments shown.' : '';
             }
         } else {
             alert('Failed to post comment. Please try again.');
