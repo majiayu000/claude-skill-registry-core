@@ -190,6 +190,17 @@ fakeWindow.showSkillDetail = card => {
     getAttribute: name => (name === 'data-install' ? install : null)
   };
 };
+const heart = {
+  dataset: { install: 'owner/favorite' },
+  classList: makeClassList(),
+  getAttribute: key => key === 'data-install' ? heart.dataset.install : null,
+  closest: selector => ['.favorite-btn', '[data-install]'].includes(selector) ? heart : null
+};
+fakeWindow.toggleFavorite = event => {
+  const classes = event.currentTarget.classList;
+  if (classes.contains('active')) classes.remove('active');
+  else classes.add('active');
+};
 documentHandlers.DOMContentLoaded();
 
 const searchTarget = { id: 'search-input', value: 'before consent' };
@@ -300,6 +311,25 @@ documentHandlers.click({ target: pluginCopyTarget });
   flushTimers();
   await Promise.resolve();
   assert.strictEqual(study.recorder.summary().events.length, 1, 'failed or abandoned loads are not successful search outcomes');
+  // Two toggles before the next timer must keep their own outcomes and
+  // remain on the correct sides of an intervening copy click.
+  fakeWindow.showSkillDetail({ dataset: { install: 'owner/normal' } });
+  const offset = study.recorder.summary().events.length;
+  const toggle = () => {
+    documentHandlers.click({ target: heart });
+    fakeWindow.toggleFavorite({ currentTarget: heart });
+  };
+  toggle();
+  documentHandlers.click({ target: modalCopyTarget });
+  toggle();
+  flushTimers();
+  const changes = study.recorder.summary().events.slice(offset);
+  assert.deepStrictEqual(changes.map(e => [e.name, e.details.skill_install, e.details.selected]), [
+    ['favorite_toggled', 'owner/favorite', true],
+    ['install_copy_clicked', 'owner/normal', undefined],
+    ['favorite_toggled', 'owner/favorite', false]
+  ]);
+
   // Reopening a real detail creates a new button, even for the same install.
   const first = study.recorder.summary().events.length;
   const normal = { dataset: { install: 'owner/normal' } };
