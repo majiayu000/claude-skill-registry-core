@@ -228,9 +228,10 @@ async function addComment(skillInstall, content, nickname = 'Anonymous', rating 
  * @param {string} skillInstall
  * @param {number} limit
  * @param {number} offset
- * @returns {Promise<Array>}
+ * @param {{reportFailure?: boolean}} options 读取失败时可选择返回 null，避免误报空列表。
+ * @returns {Promise<Array|null>}
  */
-async function getComments(skillInstall, limit = 20, offset = 0) {
+async function getComments(skillInstall, limit = 20, offset = 0, { reportFailure = false } = {}) {
     try {
         const { data, error } = await supabaseClient
             .from('skill_comments')
@@ -241,10 +242,11 @@ async function getComments(skillInstall, limit = 20, offset = 0) {
             .range(offset, offset + limit - 1);
 
         if (error) throw error;
-        return data || [];
+        if (!Array.isArray(data)) throw new Error('Invalid comments response');
+        return data;
     } catch (error) {
         console.error('Error fetching comments:', error);
-        return [];
+        return reportFailure ? null : [];
     }
 }
 
