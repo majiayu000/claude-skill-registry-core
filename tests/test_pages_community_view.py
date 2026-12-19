@@ -22,7 +22,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 const nodes = new Map();
 const alerts = [];
 const button = '.submit-comment-btn';
-let click, stars;
+let click, stars, rendered;
 
 function element(install = '') {
     const classes = new Set();
@@ -39,7 +39,12 @@ function element(install = '') {
 // Replacing modal-body replaces its child controls, including on a same-skill reopen.
 const body = {
     set innerHTML(markup) {
+        rendered = markup;
+        nodes.clear();
+        if (!markup.includes('class="submit-comment-btn"')) return;
         const [, install] = markup.match(/class="submit-comment-btn" data-install="([^"]+)"/);
+        nodes.delete('like-status');
+        if (markup.includes('id="like-status" role="status"')) nodes.set('like-status', element());
         for (const id of ['like-btn', 'like-count', 'comment-count-display', 'comments-list',
                           'comment-nickname', 'comment-content', button]) {
             nodes.set(id, element(install));
@@ -82,6 +87,21 @@ function post(text) {
 }
 
 (async () => {
+    // The optional community script may fail while catalog search still works.
+    delete context.window.SkillsDB;
+    await open('a');
+    await turn();
+    assert.match(rendered, /Likes and comments are unavailable/);
+    assert.doesNotMatch(rendered, /Loading comments|id="like-btn"|id="comment-content"|submit-comment-btn/);
+    assert.match(rendered, /View on GitHub/);
+    assert.match(rendered, /favorite-btn large/);
+
+    context.window.SkillsDB = db;
+    await open('a');
+    await turn();
+    assert.doesNotMatch(rendered, /Likes and comments are unavailable/);
+    assert.match(node('comments-list').innerHTML, /acme\/a/);
+
     const {getSkillStats, getComments, addComment} = db;
     const stats = deferred();
     db.getSkillStats = () => stats.promise;
@@ -182,6 +202,36 @@ function post(text) {
     await turn();
     assert.equal(node('like-count').textContent, 17);
     assert(node('like-btn').classList.contains('liked'));
+
+    // A local fallback has no server count, even when it returns a zero placeholder.
+    const clientText = fs.readFileSync('docs/js/supabase-client.js', 'utf8');
+    const toggleStart = clientText.indexOf('async function toggleLike(');
+    const localStart = clientText.indexOf('function toggleLikeLocal(', toggleStart);
+    const toggleSource = clientText.slice(toggleStart, clientText.indexOf('\n}', localStart) + 2);
+    let stored = '{}';
+    db.toggleLike = vm.runInNewContext('(() => {\n' + toggleSource + '\nreturn toggleLike; })()', {
+        initAuth: async () => {},
+        supabaseClient: { rpc: async () => ({ error: Error('offline') }) },
+        localStorage: { getItem: () => stored, setItem: (_, value) => { stored = value; } },
+        console: { error() {} }
+    });
+    const clickLike = () => context.handleLike({ currentTarget: node('like-btn') });
+    await clickLike();
+    assert.equal(node('like-count').textContent, '—');
+    assert.match(node('like-status').textContent, /Liked on this device/);
+    assert.equal(JSON.parse(stored)['acme/b'], true);
+    await clickLike();
+    assert.equal(node('like-count').textContent, '—');
+    assert.match(node('like-status').textContent, /Local like removed/);
+    stored = '{';
+    await clickLike();
+    assert.match(node('like-status').textContent, /Could not confirm/);
+    assert.equal(node('like-count').textContent, '—');
+    db.toggleLike = async () => ({ count: 0, liked: false });
+    await clickLike();
+    assert.equal(node('like-count').textContent, 0);
+    assert.equal(node('like-status').textContent, '');
+    assert(!node('like-btn').classList.contains('liked'));
     assert.match(node('comment-count-display').textContent, /^41\b/);
     await post('next');
     assert.match(node('comment-count-display').textContent, /^42\b/);

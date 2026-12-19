@@ -120,7 +120,7 @@ const DEVICE_ID = getDeviceIdFallback();
 /**
  * 切换点赞状态
  * @param {string} skillInstall - 技能安装路径
- * @returns {Promise<{liked: boolean, count: number}>}
+ * @returns {Promise<{liked: boolean, count: number, localOnly?: boolean}>}
  */
 async function toggleLike(skillInstall) {
     try {
@@ -152,7 +152,7 @@ function toggleLikeLocal(skillInstall) {
     }
 
     localStorage.setItem('localLikes', JSON.stringify(likes));
-    return { liked: isLiked, count: 0 };
+    return { liked: isLiked, count: 0, localOnly: true };
 }
 
 /**

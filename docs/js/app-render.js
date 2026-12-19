@@ -613,6 +613,8 @@ async function showSkillDetail(card) {
     ` : '';
 
     communityView = { rating: 0 };
+    // An unavailable community client must not leave a live-looking form.
+    const hasCommunity = Boolean(globalThis.window?.SkillsDB);
     elements.modalBody.innerHTML = `
         <div class="modal-header-row">
             <h2>
@@ -635,7 +637,7 @@ async function showSkillDetail(card) {
 
         ${tagsHtml ? `<div style="margin-bottom: 1rem;">${tagsHtml}</div>` : ''}
 
-        <!-- Community Stats -->
+        ${hasCommunity ? `<!-- Community Stats -->
         <div class="community-stats" id="community-stats-${escapeHtml(install).replace(/[^a-zA-Z0-9]/g, '-')}">
             <button class="like-btn" id="like-btn" data-install="${escapeHtml(install)}" onclick="handleLike(event)">
                 <span class="like-icon" aria-hidden="true"><svg class="ic"><use href="#i-thumb"/></svg></span>
@@ -643,6 +645,7 @@ async function showSkillDetail(card) {
             </button>
             <span class="comment-count" id="comment-count-display">0 comments</span>
         </div>
+        <div id="like-status" role="status"></div>` : ''}
 
         <div style="margin-top: 1.5rem;">
             <strong>${isListed ? 'Upstream source:' : 'Install:'}</strong>
@@ -661,7 +664,7 @@ async function showSkillDetail(card) {
 
         ${similarHtml}
 
-        <!-- Comments Section -->
+        ${hasCommunity ? `<!-- Comments Section -->
         <div class="comments-section">
             <h4>Comments</h4>
             <div class="comment-form">
@@ -679,14 +682,14 @@ async function showSkillDetail(card) {
             <div class="comments-list" id="comments-list">
                 <div class="loading-comments">Loading comments...</div>
             </div>
-        </div>
+        </div>` : '<p role="status">Likes and comments are unavailable. Reload the page to try again.</p>'}
     `;
 
     elements.modal.classList.remove('hidden');
     if (!isListed) loadSkillSourceCopies(skill);
 
     // Load community stats and comments
-    loadCommunityData(install);
+    if (hasCommunity) loadCommunityData(install);
 }
 
 async function loadSkillSourceCopies(skill) {
@@ -764,18 +767,31 @@ async function handleLike(event) {
     const likeBtn = document.getElementById('like-btn');
     const likeCount = document.getElementById('like-count');
 
-    // Optimistic UI update
-    const wasLiked = likeBtn.classList.contains('liked');
-    likeBtn.classList.toggle('liked');
-    const currentCount = parseInt(likeCount.textContent) || 0;
-    likeCount.textContent = wasLiked ? Math.max(0, currentCount - 1) : currentCount + 1;
-
-    // API call
-    const result = await window.SkillsDB.toggleLike(install);
-    if (result && view === communityView) {
+    if (view.likePending) return;
+    view.likePending = true;
+    const status = document.getElementById('like-status');
+    if (status) status.textContent = 'Updating like…';
+    try {
+        const result = await window.SkillsDB.toggleLike(install);
+        if (view !== communityView) return;
+        if (typeof result?.liked !== 'boolean' || !Number.isSafeInteger(result.count) || result.count < 0) {
+            throw new Error('Unconfirmed like result');
+        }
         view.likeUpdated = true;
-        likeCount.textContent = result.count;
         likeBtn.classList.toggle('liked', result.liked);
+        // Local storage has no public total. Only a confirmed server zero is a zero.
+        likeCount.textContent = result.localOnly ? '—' : result.count;
+        if (status) status.textContent = result.localOnly
+            ? (result.liked ? 'Liked on this device. Public total unavailable.'
+                : 'Local like removed. Public total unavailable.')
+            : '';
+    } catch {
+        if (view !== communityView) return;
+        view.likeUpdated = true;
+        likeCount.textContent = '—';
+        if (status) status.textContent = 'Could not confirm this change. Reopen the skill to check.';
+    } finally {
+        view.likePending = false;
     }
 }
 
