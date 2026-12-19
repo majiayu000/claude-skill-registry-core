@@ -849,6 +849,8 @@ elements.modal.querySelector('.modal-backdrop').addEventListener('click', closeS
 document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
+        // Some IMEs report their final cancellation with 229 after compositionend.
+        if (e.keyCode === 229) return;
         closeSkillDetail();
         return;
     }
