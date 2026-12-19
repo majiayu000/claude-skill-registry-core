@@ -928,10 +928,10 @@ function findSimilarSkills(skill, limit = 4) {
             score += tagOverlap * 2;
 
             // Same category
-            if (s.c === category) score += 1;
+            if (category && s.c === category) score += 1;
 
-            // Bonus for stars
-            if (s.r > 0) score += 0.1;
+            // Popularity can break ties, but cannot establish similarity.
+            if (score > 0 && s.r > 0) score += 0.1;
 
             return { skill: s, score };
         })
