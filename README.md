@@ -123,7 +123,7 @@ contract when integrating with pointer files, manifests, shards, gzip variants,
 and deprecation markers.
 
 ```bash
-# Startup search index and bounded full-search shards
+# Full-search pointer, manifest and first shard
 curl https://majiayu000.github.io/claude-skill-registry/search-index.json
 curl https://majiayu000.github.io/claude-skill-registry/search-index-manifest.json
 curl https://majiayu000.github.io/claude-skill-registry/search-shards/part-000.json
@@ -189,13 +189,16 @@ curl https://majiayu000.github.io/claude-skill-registry/categories/development.j
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Search Index Schema
+### Full-search shard schema
+
+`search-index.json` points to the full-search manifest. The example below describes
+`search-shards/part-*.json` files. The separate startup index uses `skills` and
+`included_count` rather than these compact field names.
 
 ```typescript
-// Lightweight index for fast search
-interface SearchIndex {
+interface SearchShard {
   v: string;           // Version (date)
-  t: number;           // Indexed skill count (always s.length)
+  count: number;       // Records in this shard (always s.length)
   s: SkillMini[];      // Skills array
 }
 
