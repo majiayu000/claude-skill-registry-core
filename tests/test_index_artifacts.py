@@ -137,6 +137,8 @@ def test_readme_search_shard_example_matches_generated_fields(tmp_path):
 def test_readme_core_tree_only_lists_existing_docs_paths():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     tree = readme.split("## Directory Structure (Core)", 1)[1].split("\n```")[1]
-    docs = re.findall(r"^│   [├└]── (\S+)", tree, flags=re.M)
+    docs_tree = re.search(r"^├── docs/[^\n]*\n((?:│[^\n]*\n)+)", tree, flags=re.M)
+    assert docs_tree
+    docs = re.findall(r"^│   [├└]── (\S+)", docs_tree[1], flags=re.M)
     assert "index.html" in docs
     assert all((ROOT / "docs" / path).exists() for path in docs)
