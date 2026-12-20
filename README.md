@@ -219,14 +219,11 @@ interface SkillMini {
 ```
 claude-skill-registry-core/
 ├── registry.json           # Lightweight core registry metadata
-├── docs/                   # GitHub Pages
+├── docs/                   # Tracked Pages sources
 │   ├── index.html          # Web search UI
-│   ├── search-index-lite.json
-│   ├── search-index.json   # Compatibility pointer to bounded shards
-│   ├── search-index-manifest.json
-│   ├── search-shards/      # Bounded full search index parts
-│   ├── featured.json       # Featured skills snapshot
-│   └── categories/         # Category manifests and bounded parts
+│   ├── js/
+│   ├── css/
+│   └── guides/
 ├── sources/                # Data sources
 │   ├── anthropic.json
 │   ├── community.json
@@ -239,8 +236,10 @@ claude-skill-registry-core/
 └── (no committed skills/)  # skills/** lives in registry-data; mounted in CI when needed
 ```
 
-The merged `claude-skill-registry` publish artifact additionally contains
-`registry-manifest.json` and `registry-shards/**`.
+Generated search and category artifacts are published separately. See the
+[public artifact locations](docs/artifact-api-contract.md#locations). The merged
+`claude-skill-registry` publish artifact also contains `registry-manifest.json`
+and `registry-shards/**`.
 
 ---
 
