@@ -140,3 +140,30 @@ def test_cli_writes_report_for_broken_artifacts(tmp_path):
         "provenance/merge-source.json": "invalid-json",
         "registry-manifest.json": "unreadable-artifact",
     }
+
+
+def test_build_report_collects_mixed_artifact_errors(tmp_path):
+    reporter = _load_module()
+    stats = tmp_path / "docs" / "stats.json"
+    stats.parent.mkdir()
+    stats.write_bytes(b"\xff")
+    (tmp_path / "registry-manifest.json").mkdir()
+    _write_json(tmp_path / "provenance" / "publish-status.json", False)
+    provenance = tmp_path / "provenance" / "merge-source.json"
+    provenance.write_text("{", encoding="utf-8")
+
+    report = reporter.build_report(tmp_path)
+
+    assert report["readiness"] == "not_ready"
+    assert report["error_count"] == 5
+    assert all(issue["severity"] == "error" for issue in report["issues"])
+    assert {
+        Path(issue["path"]).relative_to(tmp_path).as_posix(): issue["code"]
+        for issue in report["issues"]
+    } == {
+        "docs/categories/other/manifest.json": "missing-artifact",
+        "docs/stats.json": "invalid-json",
+        "provenance/merge-source.json": "invalid-json",
+        "provenance/publish-status.json": "invalid-artifact-shape",
+        "registry-manifest.json": "unreadable-artifact",
+    }
