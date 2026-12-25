@@ -21,29 +21,21 @@ def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def optional_json(path: Path, issues: list[dict[str, str]], *, label: str) -> Any:
-    if not path.exists():
-        issues.append(
-            {
-                "severity": "error",
-                "code": "missing-artifact",
-                "path": str(path),
-                "message": f"missing {label}",
-            }
-        )
-        return {}
+def optional_json(path: Path, issues: list[dict[str, str]], *, label: str) -> dict[str, Any]:
     try:
-        return load_json(path)
-    except json.JSONDecodeError as exc:
-        issues.append(
-            {
-                "severity": "error",
-                "code": "invalid-json",
-                "path": str(path),
-                "message": f"{label} is not valid JSON: {exc}",
-            }
-        )
-        return {}
+        payload = load_json(path)
+    except FileNotFoundError:
+        code, message = "missing-artifact", f"missing {label}"
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        code, message = "invalid-json", f"{label} is not valid UTF-8 JSON: {exc}"
+    except OSError as exc:
+        code, message = "unreadable-artifact", f"cannot read {label}: {exc}"
+    else:
+        if isinstance(payload, dict):
+            return payload
+        code, message = "invalid-artifact-shape", f"{label} must be a JSON object"
+    issues.append({"severity": "error", "code": code, "path": str(path), "message": message})
+    return {}
 
 
 def category_count(stats: Mapping[str, Any], category: str) -> int | None:
