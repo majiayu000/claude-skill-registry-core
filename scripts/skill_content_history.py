@@ -68,12 +68,25 @@ def same_content(previous: dict[str, Any], current: dict[str, Any]) -> bool:
     return "tree_digest" not in previous or "tree_digest" not in current or previous["tree_digest"] == current["tree_digest"]
 
 
+def observation_time(value: str) -> datetime:
+    """Interpret ISO observations as UTC instants, including existing offset timestamps."""
+    # Python 3.10's fromisoformat does not accept a trailing Z.
+    if value.endswith("Z"):
+        value = value[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def update_history(
     history: dict[str, list[dict[str, Any]]],
     pins: dict[str, dict[str, Any]],
     archive_dir: Path | None,
     observed_at: str,
 ) -> dict[str, int]:
+    instant = observation_time(observed_at)
+    observed_at = instant.isoformat()
     stats = {"appended": 0, "unchanged": 0}
     for record_id, pin in sorted(pins.items()):
         archive_path = pin.get("archive_path")
@@ -81,7 +94,7 @@ def update_history(
         entry = observation(pin, files)
         entries = history.setdefault(record_id, [])
         last = entries[-1] if entries else None
-        if last and observed_at < last["last_seen"]:
+        if last and instant < observation_time(last["last_seen"]):
             raise ValueError(f"Observation {observed_at} is older than recorded history for {record_id}")
         if last and same_content(last, entry):
             last["last_seen"] = observed_at
@@ -112,7 +125,11 @@ def summarize(history: dict[str, list[dict[str, Any]]], pins: dict[str, dict[str
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at": generated_at,
-        "history_since": min((entries[0]["first_seen"] for entries in tracked.values()), default=None),
+        "history_since": min(
+            (entries[0]["first_seen"] for entries in tracked.values()),
+            key=observation_time,
+            default=None,
+        ),
         "tracked": len(tracked),
         "files_tracked": sum(len(entries[-1].get("files", {})) for entries in tracked.values()),
         "status_counts": dict(sorted(statuses.items())),
@@ -180,7 +197,7 @@ def main() -> int:
     update = sub.add_parser("update", help="Record the current pin cache and archive")
     update.add_argument("--pins", type=Path, required=True, help="install-pins.json")
     update.add_argument("--archive", type=Path, help="Checked-out data repository")
-    update.add_argument("--observed-at", help="ISO timestamp; defaults to now (UTC)")
+    update.add_argument("--observed-at", help="ISO timestamp; timezone-less values are UTC (default: now)")
     backfill = sub.add_parser("backfill", help="Replay install-pins.json from git history")
     backfill.add_argument("--repo", type=Path, default=Path("."))
     backfill.add_argument("--pins-path", default="install-pins.json")

@@ -182,3 +182,56 @@ def test_invalid_history_and_pins_fail_clearly(tmp_path):
     with pytest.raises(ValueError, match="no valid pins map"):
         sch.load_pins('{"pins": []}', "install-pins.json")
     assert sch.load_history(tmp_path / "missing.json") == {}
+
+
+def test_update_uses_real_instants_for_legacy_offset_history(tmp_path, monkeypatch):
+    pins_path = tmp_path / "pins.json"
+    pins_path.write_text(json.dumps({"pins": {"guide": pin()}}), encoding="utf-8")
+    history_path = tmp_path / "history.json"
+    # This is the representation earlier versions wrote for an explicit --observed-at.
+    previous = "2026-10-17T09:00:00+09:00"
+    entry = {"first_seen": previous, "last_seen": previous, **sch.observation(pin(), None)}
+    history = {"schema_version": 1, "skills": {"guide": [entry]}}
+    history_path.write_text(json.dumps(history), encoding="utf-8")
+
+    def update(when):
+        argv = ["history", "update", "--history", str(history_path), "--pins", str(pins_path)]
+        monkeypatch.setattr(sys, "argv", [*argv, "--observed-at", when])
+        return sch.main()
+
+    assert update("2026-10-17T01:00:00Z") == 0  # one hour later
+    assert json.loads(history_path.read_text(encoding="utf-8"))["skills"]["guide"][0]["last_seen"] == (
+        "2026-10-17T01:00:00+00:00"
+    )
+    saved = history_path.read_bytes()
+    with pytest.raises(ValueError, match="older than recorded history"):
+        update("2026-10-17T09:30:00+09:00")  # 00:30 UTC
+    assert history_path.read_bytes() == saved
+
+
+def test_summary_uses_earliest_instant_across_legacy_offsets():
+    def observed(when):
+        return [{"status": "pinned", "first_seen": when, "last_seen": when}]
+
+    earliest = "2026-10-17T08:00:00+09:00"
+    history = {"a": observed("2026-10-17T00:00:00Z"), "b": observed(earliest)}
+    assert sch.summarize(history, {"a": {}, "b": {}}, earliest)["history_since"] == earliest
+
+
+def test_new_observations_keep_fractional_seconds_and_treat_naive_input_as_utc():
+    history = {}
+    pins = {"guide": pin()}
+    sch.update_history(history, pins, None, "2026-10-17T01:00:00.001")
+    when = "2026-10-17T01:00:00.001000+00:00"
+    assert history["guide"][0]["first_seen"] == when
+    assert sch.update_history(history, pins, None, "2026-10-16T23:00:00.001-02:00") == {
+        "appended": 0, "unchanged": 1,
+    }
+    assert history["guide"][0]["last_seen"] == when
+
+
+def test_invalid_observation_is_rejected_before_first_entry():
+    history = {}
+    with pytest.raises(ValueError):
+        sch.update_history(history, {"guide": pin()}, None, "not-an-instant")
+    assert history == {}
