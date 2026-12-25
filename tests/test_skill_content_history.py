@@ -235,3 +235,38 @@ def test_invalid_observation_is_rejected_before_first_entry():
     with pytest.raises(ValueError):
         sch.update_history(history, {"guide": pin()}, None, "not-an-instant")
     assert history == {}
+
+
+def test_backfill_replays_restored_pin_cache_without_observing_the_gap(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    first, removed, restored = (f"2026-10-{day}T00:00:00+00:00" for day in (17, 18, 19))
+    monkeypatch.setenv("GIT_COMMITTER_DATE", first)
+    commit_pins(repo, {"guide": pin()}, first)
+    monkeypatch.setenv("GIT_COMMITTER_DATE", removed)
+    git(repo, "rm", "-q", "install-pins.json")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "remove pin cache")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", restored)
+    commit_pins(repo, {"guide": pin("upstream_changed")}, restored)
+
+    history = tmp_path / "history.json"
+    summary = tmp_path / "summary.json"
+    command = [sys.executable, str(SCRIPTS_DIR / "skill_content_history.py"), "backfill",
+               "--repo", str(repo), "--history", str(history), "--summary", str(summary)]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    entries = json.loads(history.read_text())["skills"]["guide"]
+    assert [(e["status"], e["first_seen"], e["last_seen"]) for e in entries] == [
+        ("pinned", first, first), ("upstream_changed", restored, restored),
+    ]
+    assert json.loads(summary.read_text())["verified_then_changed"] == 1
+
+    # With no current cache, do not report a stale population as today's summary.
+    git(repo, "rm", "-q", "install-pins.json")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "retire pin cache")
+    previous_outputs = (history.read_bytes(), summary.read_bytes())
+    monkeypatch.setattr(sys, "argv", command[1:])
+    with pytest.raises(ValueError, match="Pin artifact is missing at HEAD: install-pins.json"):
+        sch.main()
+    assert (history.read_bytes(), summary.read_bytes()) == previous_outputs

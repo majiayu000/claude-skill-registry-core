@@ -179,9 +179,19 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
 
 
 def git_snapshots(repo: Path, rel_path: str) -> list[tuple[str, str]]:
-    """(commit time, file text) for every commit that touched rel_path, oldest first."""
-    log = subprocess.run(["git", "-C", str(repo), "log", "--reverse", "--format=%H %cI", "--", rel_path],
-                         check=True, capture_output=True, text=True).stdout.split()
+    """Replay available versions of the current pin artifact, oldest first."""
+    log = subprocess.run(
+        ["git", "-C", str(repo), "log", "--reverse", "--diff-filter=d", "--format=%H %cI",
+         "--", rel_path],
+        check=True, capture_output=True, text=True,
+    ).stdout.split()
+    # A historical deletion is not an observation. If the cache is still gone,
+    # do not report its last available version as the current pin population.
+    if log and not subprocess.run(
+        ["git", "-C", str(repo), "ls-tree", "--name-only", "HEAD", "--", rel_path],
+        check=True, capture_output=True, text=True,
+    ).stdout:
+        raise ValueError(f"Pin artifact is missing at HEAD: {rel_path}")
     snapshots = []
     for commit, committed_at in zip(log[::2], log[1::2], strict=True):
         text = subprocess.run(["git", "-C", str(repo), "show", f"{commit}:{rel_path}"],
