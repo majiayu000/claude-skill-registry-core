@@ -82,7 +82,18 @@ def build_report(
                     )
                 )
 
-            payload = load_json(pointer_path)
+            try:
+                payload = load_json(pointer_path)
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                issues.append(
+                    ArtifactIssue(
+                        severity="error",
+                        code="category-pointer-invalid-json",
+                        path=rel_path,
+                        message="category pointer must contain valid UTF-8 JSON",
+                    )
+                )
+                continue
             if not isinstance(payload, dict):
                 issues.append(
                     ArtifactIssue(
