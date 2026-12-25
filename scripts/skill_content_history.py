@@ -54,9 +54,16 @@ def observation(pin: dict[str, Any], files: dict[str, str] | None) -> dict[str, 
     return entry
 
 
+def source_returns_404(entry: dict[str, Any]) -> bool:
+    """Match the HTTP status prefix emitted by the pin resolver, not the response body."""
+    return entry.get("status") == "upstream_unavailable" and entry.get("error", "").startswith("GitHub API 404:")
+
+
 def same_content(previous: dict[str, Any], current: dict[str, Any]) -> bool:
     """Equal scanned bytes and pin outcome; a moved upstream branch head alone is not a change."""
     if any(previous.get(key) != current.get(key) for key in ("status", "digest", "repo", "path")):
+        return False
+    if source_returns_404(previous) != source_returns_404(current):
         return False
     return "tree_digest" not in previous or "tree_digest" not in current or previous["tree_digest"] == current["tree_digest"]
 
@@ -95,10 +102,7 @@ def summarize(history: dict[str, list[dict[str, Any]]], pins: dict[str, dict[str
         1 for entries in tracked.values()
         if entries[-1]["status"] == "upstream_changed" and any(e["status"] == "pinned" for e in entries[:-1])
     )
-    source_gone = sum(
-        1 for entries in tracked.values()
-        if entries[-1]["status"] == "upstream_unavailable" and "404" in entries[-1].get("error", "")
-    )
+    source_gone = sum(source_returns_404(entries[-1]) for entries in tracked.values())
     # Keep hash types separate: adding a tree hash to legacy history is not a change.
     rescanned = sum(
         1 for entries in tracked.values()
