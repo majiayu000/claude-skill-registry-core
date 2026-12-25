@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from artifact_api_records import is_int
+
 SCHEMA_VERSION = 1
 
 
@@ -130,6 +132,22 @@ def build_report(main_dir: Path, *, category: str = "other") -> dict[str, Any]:
             }
         )
 
+    # Both totals come from the deduplicated registry, unlike the archive and search counts.
+    stats_registry_count = stats.get("registry_skill_count_dedup")
+    registry_count = manifest_record_count(registry_manifest)
+    if is_int(stats_registry_count) and is_int(registry_count) and stats_registry_count != registry_count:
+        issues.append(
+            {
+                "severity": "error",
+                "code": "registry-count-mismatch",
+                "path": "registry-manifest.json",
+                "message": (
+                    f"docs/stats.json reports registry_skill_count_dedup={stats_registry_count}, "
+                    f"registry manifest reports {registry_count}"
+                ),
+            }
+        )
+
     publish_summary = (
         summarize_publish_status(publish_status)
         if isinstance(publish_status, Mapping)
@@ -165,17 +183,13 @@ def build_report(main_dir: Path, *, category: str = "other") -> dict[str, Any]:
         "archive_metadata_count_raw": stats.get("archive_metadata_count_raw")
         if isinstance(stats, Mapping)
         else None,
-        "registry_skill_count_dedup": stats.get("registry_skill_count_dedup")
-        if isinstance(stats, Mapping)
-        else None,
+        "registry_skill_count_dedup": stats_registry_count,
         "category_total": stats.get("categories") if isinstance(stats, Mapping) else None,
         "registry_manifest": {
             "shard_count": registry_shard_count(registry_manifest)
             if isinstance(registry_manifest, Mapping)
             else 0,
-            "record_count": manifest_record_count(registry_manifest)
-            if isinstance(registry_manifest, Mapping)
-            else None,
+            "record_count": registry_count,
         },
         "provenance": {
             "core_repo": provenance.get("core_repo") if isinstance(provenance, Mapping) else "",
