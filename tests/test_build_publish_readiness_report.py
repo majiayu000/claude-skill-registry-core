@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -78,3 +79,64 @@ def test_publish_readiness_report_reports_count_mismatch(tmp_path):
     assert report["readiness"] == "not_ready"
     assert report["error_count"] == 1
     assert report["issues"][0]["code"] == "category-count-mismatch"
+
+
+def _run_cli(root, output):
+    script = Path(__file__).resolve().parents[1] / "scripts" / "build_publish_readiness_report.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--main-dir", str(root), "--output-json", str(output)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def test_cli_reports_invalid_artifact_roots_without_gating(tmp_path):
+    inputs = (
+        "docs/stats.json",
+        "docs/categories/other/manifest.json",
+        "registry-manifest.json",
+        "provenance/merge-source.json",
+        "provenance/publish-status.json",
+    )
+    for name in inputs:
+        _write_json(tmp_path / name, {})
+    output = tmp_path / "report.json"
+
+    for name, invalid_value in zip(inputs, ([], None, 0, "unknown", False), strict=True):
+        artifact = tmp_path / name
+        _write_json(artifact, invalid_value)
+        assert "Readiness: not_ready" in _run_cli(tmp_path, output)
+        report = json.loads(output.read_text(encoding="utf-8"))
+        assert report["readiness"] == "not_ready"
+        assert report["error_count"] == 1
+        (issue,) = report["issues"]
+        assert (issue["code"], issue["path"]) == ("invalid-artifact-shape", str(artifact))
+        _write_json(artifact, {})
+
+
+def test_cli_writes_report_for_broken_artifacts(tmp_path):
+    stats = tmp_path / "docs" / "stats.json"
+    stats.parent.mkdir()
+    stats.write_bytes(b"\xff")
+    (tmp_path / "registry-manifest.json").mkdir()
+    _write_json(tmp_path / "provenance" / "publish-status.json", {"status": "passed"})
+    provenance = tmp_path / "provenance" / "merge-source.json"
+    provenance.write_text("{", encoding="utf-8")
+    output = tmp_path / "report.json"
+
+    assert "Readiness: not_ready" in _run_cli(tmp_path, output)
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["readiness"] == "not_ready"
+    assert report["error_count"] == 4
+    assert {
+        Path(item["path"]).relative_to(tmp_path).as_posix(): item["code"]
+        for item in report["issues"]
+    } == {
+        "docs/categories/other/manifest.json": "missing-artifact",
+        "docs/stats.json": "invalid-json",
+        "provenance/merge-source.json": "invalid-json",
+        "registry-manifest.json": "unreadable-artifact",
+    }
