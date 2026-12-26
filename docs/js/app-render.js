@@ -6,6 +6,10 @@
 // Show featured skills
 function showFeatured() {
     elements.featuredSection.classList.remove('hidden');
+    if (state.featuredPending) {
+        elements.featuredList.innerHTML = '<p class="section-note" role="status">Loading featured skills…</p>';
+        return;
+    }
     const notice = state.featuredIncomplete
         ? '<p class="section-note" role="status">Some featured skills are unavailable. You can still search the catalog.</p>'
         : '';
@@ -24,6 +28,11 @@ async function showLeaderboard(categoryFilter = elements.leaderboardCategory.val
     elements.leaderboardStatus.textContent = categoryFilter
         ? 'Loading the first stars-ranked category part…'
         : 'Ranking the already-loaded featured catalog…';
+
+    if (!categoryFilter && state.featuredPending) {
+        elements.leaderboardStatus.textContent = 'Waiting for the featured catalog…';
+        return;
+    }
 
     let skills;
     try {
@@ -148,11 +157,11 @@ function showStats() {
         ? 'Repositories in highlights' : 'Repositories';
     if (chartTitle) chartTitle.textContent = highlightsOnly && !hasRepositoryRanking()
         ? 'Top repositories in highlights' : 'Top repositories';
-    const categoryCount = state.categories.length || readNumericStat('categories', 0);
+    const categoryCount = state.categories.length || readNumericStat('categories', state.categoryIndexAvailable ? 0 : null);
 
     document.getElementById('stat-total').textContent = totalSkills === null ? '—' : totalSkills.toLocaleString();
     document.getElementById('stat-repos').textContent = uniqueRepos.toLocaleString();
-    document.getElementById('stat-categories').textContent = categoryCount;
+    document.getElementById('stat-categories').textContent = categoryCount ?? '—';
 
     renderCategoryChart();
     renderReposChart();
@@ -481,31 +490,43 @@ function favoriteLabel(name, install) {
     return escapeHtml(`Favorite ${title}`);
 }
 
-// Toggle favorite
+// Keep failed writes as per-path edits; a later retry may also find changes
+// saved in a different tab. Startup storage denial stays session-only.
+const pendingFavoriteChanges = new Map();
+
 function toggleFavorite(event, install) {
     event.stopPropagation();
     install = install || event.currentTarget.getAttribute('data-install');
 
     if (typeof install !== 'string' || !install.trim()) return;
-    const index = state.favorites.indexOf(install);
-    if (index > -1) {
-        state.favorites.splice(index, 1);
-    } else {
-        state.favorites.push(install);
-    }
+    // The clicked heart expresses the action shown in this tab. Do not
+    // invert another tab's newer stored value for the same path.
+    const desired = !state.favorites.includes(install);
+    let favorites = new Set(state.favorites);
+    if (desired) favorites.add(install);
+    else favorites.delete(install);
 
     if (!state.favoritesSessionOnly) {
-        try {
-            localStorage.setItem('skillFavorites', JSON.stringify(state.favorites));
-        } catch {
-            // Keep the in-memory list and update the UI even if storage is full.
+        pendingFavoriteChanges.set(install, desired);
+        const stored = readFavorites();
+        if (stored !== null) {
+            favorites = new Set(stored);
+            for (const [path, wanted] of pendingFavoriteChanges) {
+                if (wanted) favorites.add(path);
+                else favorites.delete(path);
+            }
+            try {
+                localStorage.setItem('skillFavorites', JSON.stringify([...favorites]));
+                pendingFavoriteChanges.clear();
+            } catch {
+                // Still show the merged list and keep pending edits for the next click.
+            }
         }
     }
+    state.favorites = [...favorites];
 
-    // The detail dialog covers existing cards without rerendering them on close.
-    // Match the stored path directly, never interpolate it into a CSS selector.
-    const isFavorite = state.favorites.includes(install);
-    const updateButton = button => {
+    // Refresh covered cards too: another tab may have changed a different path.
+    const updateButton = (button, isFavorite) => {
         button.classList.toggle('active', isFavorite);
         button.title = isFavorite ? 'Remove from favorites' : 'Add to favorites';
         // Unresolved rows remain remove-only buttons with their own action label.
@@ -514,11 +535,9 @@ function toggleFavorite(event, install) {
             button.setAttribute('aria-pressed', String(isFavorite));
         }
     };
-    updateButton(event.currentTarget);
+    updateButton(event.currentTarget, desired);
     for (const button of document.querySelectorAll('.favorite-btn[data-install]')) {
-        if (button !== event.currentTarget && button.getAttribute('data-install') === install) {
-            updateButton(button);
-        }
+        if (button !== event.currentTarget) updateButton(button, favorites.has(button.getAttribute('data-install')));
     }
 
     // Rerendering removes the focused heart. Follow its old position only
@@ -665,6 +684,7 @@ async function showSkillDetail(card) {
 
     const isListed = skill.tier === 'listed';
     const installCommand = isListed ? '' : getInstallCommand(install, branch);
+    const needsListedDetail = isListed && skill.d?.endsWith('...');
     const isFavorite = state.favorites.includes(install);
     const isOfficial = skillSourceKind(skill, state.officialOwners) === 'official';
 
@@ -699,6 +719,7 @@ async function showSkillDetail(card) {
             </button>
         </div>
         <p style="margin-bottom: 1rem; color: var(--text-secondary);">${escapeHtml(skill.d)}</p>
+        ${needsListedDetail ? '<p id="listed-skill-requirements" role="status">This is a shortened description. Check the upstream source for the full requirements.</p>' : ''}
         ${isListed ? '<p>Listed only · Content stays upstream; not archived or verified. Review the source and its requirements before use.</p>' : ''}
         ${skill.u ? `<p><a href="${escapeHtml(skill.u)}">Open full skill guide →</a></p>` : ''}
         <section id="skill-source-copies" aria-live="polite"></section>
@@ -766,6 +787,7 @@ async function showSkillDetail(card) {
     }
     elements.modal.classList.remove('hidden');
     elements.modalClose?.focus?.();
+    if (needsListedDetail) loadListedDescription(skill);
     if (!isListed) loadSkillSourceCopies(skill);
     // Similar navigation replaces only the body. The two scroll containers survive.
     elements.modal.scrollTop = 0;
@@ -773,6 +795,24 @@ async function showSkillDetail(card) {
 
     // Load community stats and comments
     if (hasCommunity) loadCommunityData(install);
+}
+
+async function loadListedDescription(skill) {
+    const notice = document.getElementById('listed-skill-requirements');
+    const description = notice?.previousElementSibling;
+    const id = skill.canonical_id;
+    if (!description || !/^[a-z0-9_-]{43}$/.test(id || '')) return;
+    try {
+        const shard = await fetchJson(`skill-detail-shards/${id[0]}.json`);
+        if (notice !== document.getElementById('listed-skill-requirements')) return;
+        const record = shard.skills.find(row => row.id === id && row.tier === 'listed'
+            && row.install === skill.i && row.branch === (skill.b || 'main'));
+        if (typeof record?.listed_description !== 'string' || !record.listed_description.trim()) return;
+        description.textContent = record.listed_description;
+        notice.remove();
+    } catch {
+        // Keep the shortened-description notice and upstream link if data is unavailable.
+    }
 }
 
 async function loadSkillSourceCopies(skill) {

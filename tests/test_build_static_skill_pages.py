@@ -597,6 +597,55 @@ def test_pinned_guides_publish_a_discovery_index_and_verified_install(tmp_path):
     assert "at commit cccccccccccc" in detail
 
 
+@pytest.mark.parametrize(
+    ("catalog_branch", "pin_branch", "expected_dir"),
+    [
+        ("release/v2", "release/v2", "new/demo space"),
+        ("release/v2", "other", "old/demo"),
+        ("release/v2", None, "old/demo"),
+        (None, "main", "new/demo space"),
+    ],
+)
+def test_verified_guide_latest_source_uses_the_path_matched_on_its_branch(
+    tmp_path, catalog_branch, pin_branch, expected_dir,
+):
+    import hashlib
+    import html
+    import shlex
+    from urllib.parse import quote
+
+    record = skill("demo", path="old/demo/SKILL.md", branch=catalog_branch, archive_path="demo/SKILL.md")
+    archive = tmp_path / "archive"
+    source = archive / record["archive_path"]
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"---\nname: demo\ndescription: Synthetic guide.\n---\nHello.\n")
+    digest = "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest()
+    pin = pinned(path="new/demo space/SKILL.md", archive_path=record["archive_path"], digest=digest)
+    if pin_branch is not None:
+        pin["branch"] = pin_branch
+
+    summary = build_static_skill_pages([record], tmp_path, install_pins={record["id"]: pin}, archive_source=archive)
+    guide = tmp_path / "skills" / skill_page_slug(record)
+    detail = html.unescape((guide / "index.html").read_text())
+    branch = quote(catalog_branch or "main", safe="")
+    expected_url = f"https://github.com/acme/skills/blob/{branch}/{quote(expected_dir)}/SKILL.md"
+    assert f'href="{expected_url}">View source' in detail
+    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', detail).group(1))
+    assert graph["@graph"][0]["codeRepository"] == expected_url
+    target = ["npx", "skills", "add", f"acme/skills/{expected_dir}#{branch}"]
+    commands = [shlex.split(line) for line in re.findall(r"(?:<code>|\n)(npx skills add [^<\n]+)", detail)]
+    assert commands == [
+        ["npx", "skills", "add", f"{PUBLIC_SITE}skills/{guide.name}/"],
+        target,
+        *(target + ["-g", "-a", agent] for agent in ("claude-code", "codex", "cursor")),
+    ]
+
+    assert summary["pinned_count"] == 1
+    discovery = json.loads((guide / ".well-known" / "agent-skills" / "index.json").read_text())
+    assert discovery["skills"][0]["url"] == f"https://raw.githubusercontent.com/acme/skills/{pin['commit']}/new/demo%20space/SKILL.md"
+    assert discovery["skills"][0]["digest"] == digest
+
+
 @pytest.mark.parametrize("case", ["changed", "missing", "no_archive", "wrong_archive_path", "outside_archive"])
 def test_stale_install_pins_are_not_published(tmp_path, case):
     import hashlib
@@ -750,33 +799,31 @@ def test_meta_description_keeps_complete_first_sentence_before_install_text():
     )
 
 
-def test_sitemap_lastmod_uses_history_then_scan_date(tmp_path):
+def test_sitemap_lastmod_tracks_content_changes_not_repeat_checks(tmp_path):
     record = skill("pdf")
+    record["security_scan"]["scanned_at"] = "2026-12-26T03:00:00Z"
     history = {record["id"]: [
-        history_entry("pinned", "2026-10-17T00:00:00+00:00", "2026-10-19T00:00:00+00:00"),
-        history_entry("upstream_changed", "not-a-date", "2026-13-40T00:00:00+00:00"),
+        history_entry("pinned", "2026-10-17T00:00:00Z", "2026-10-19T00:00:00Z"),
+        history_entry("upstream_changed", "2026-11-02T00:00:00Z", "2026-12-26T00:00:00Z"),
     ]}
     build_static_skill_pages([record], tmp_path, content_history=history)
     sitemap = ElementTree.parse(tmp_path / "sitemap.xml")
-    namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
-    by_loc = {
-        node.find("sm:loc", namespace).text: node.find("sm:lastmod", namespace)
-        for node in sitemap.findall("sm:url", namespace)
-    }
-    slug = skill_page_slug(record)
-    assert by_loc[f"{PUBLIC_SITE}skills/{slug}/"].text == "2026-10-19"
-    assert by_loc[f"{PUBLIC_SITE}skills/category/development/"].text == "2026-10-19"
+    by_loc = {node.findtext("{*}loc"): node.findtext("{*}lastmod") for node in sitemap.getroot()}
+    assert by_loc[f"{PUBLIC_SITE}skills/{skill_page_slug(record)}/"] == "2026-11-02"
+    assert by_loc[f"{PUBLIC_SITE}skills/category/development/"] == "2026-11-02"
     assert by_loc[PUBLIC_SITE] is None
 
-    scan_only = skill("scan-only")
-    build_static_skill_pages([scan_only], tmp_path)
+
+@pytest.mark.parametrize("history", [
+    [],
+    [history_entry("pinned", "not-a-date", "2026-12-26")],
+    [history_entry("pinned", "2026-13-40", "2026-12-26")],
+])
+def test_sitemap_omits_lastmod_without_a_known_change(tmp_path, history):
+    record = skill("scan-only")
+    build_static_skill_pages([record], tmp_path, content_history={record["id"]: history})
     sitemap = ElementTree.parse(tmp_path / "sitemap.xml")
-    by_loc = {
-        node.find("sm:loc", namespace).text: node.find("sm:lastmod", namespace).text
-        for node in sitemap.findall("sm:url", namespace)
-        if node.find("sm:lastmod", namespace) is not None
-    }
-    assert by_loc[f"{PUBLIC_SITE}skills/{skill_page_slug(scan_only)}/"] == "2026-10-15"
+    assert sitemap.find(".//{*}lastmod") is None
 
 
 def test_archive_readme_links_category_hub_and_guide_pages(tmp_path):

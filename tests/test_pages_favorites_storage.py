@@ -31,7 +31,7 @@ const fixtures = {
     'plugins.json': { plugins: [] }
 };
 
-async function start(raw, fault = '', featuredResponse = null) {
+async function start(raw, fault = '', featuredResponse = null, shared = null) {
     const nodes = new Map();
     function node(name) {
         if (!nodes.has(name)) {
@@ -56,11 +56,16 @@ async function start(raw, fault = '', featuredResponse = null) {
     const storage = {
         getItem(key) {
             if (fault === 'read') throw Error('SecurityError');
-            return key === 'skillFavorites' ? raw : null;
+            if (shared?.denyRead) throw Error('SecurityError');
+            return key === 'skillFavorites' ? (shared ? shared.raw : raw) : null;
         },
         setItem(key, value) {
             writes.push([key, value]);
-            if (fault === 'write') throw Error('QuotaExceededError');
+            if (fault === 'write' || shared?.denyWrite) throw Error('QuotaExceededError');
+            if (key === 'skillFavorites') {
+                raw = value;
+                if (shared) shared.raw = value;
+            }
         }
     };
     const context = vm.createContext({
@@ -102,6 +107,23 @@ async function start(raw, fault = '', featuredResponse = null) {
     for (const raw of [null, '', '{', 'null', '{}', 'true', '42', '"not an array"']) {
         const { state } = await start(raw);
         assert.deepEqual(Array.from(state.favorites), []);
+    }
+
+    // Storage is optional: two clicks must switch the page and accessible label
+    // in both directions even when getting storage or writing to it throws.
+    for (const fault of ['', 'access', 'write']) {
+        const { node, writes } = await start(null, fault);
+        const root = node('root'), toggle = node('theme-toggle');
+        const initial = root.getAttribute('data-theme');
+        const opposite = theme => theme === 'dark' ? 'light' : 'dark';
+        for (const expected of [opposite(initial), initial]) {
+            toggle.listeners.click();
+            assert.equal(root.getAttribute('data-theme'), expected);
+            assert.equal(toggle.getAttribute('aria-label'), 'Switch to ' + opposite(expected) + ' theme');
+        }
+        assert.deepEqual(writes, fault === 'access' ? [] : [
+            ['theme', opposite(initial)], ['theme', initial]
+        ]);
     }
 
     // Removing a focused favorite should move to the next heart, the last
@@ -171,6 +193,45 @@ async function start(raw, fault = '', featuredResponse = null) {
         assert.equal(page.node('leaderboard-list').innerHTML.includes('Extra'), keepBonus);
         assert.deepEqual(page.writes, []);
     }
+
+    // Both pages start from the same snapshot. A click changes only its own
+    // path, even before a background tab has observed the other page's edits.
+    const shared = { raw: JSON.stringify(['acme/old']) };
+    const one = await start(null, '', null, shared);
+    const two = await start(null, '', null, shared);
+    const togglePath = (page, path) => {
+        const heart = page.node('heart:' + path);
+        heart.setAttribute('data-install', path);
+        page.context.toggleFavorite({ currentTarget: heart, stopPropagation() {} });
+    };
+    togglePath(one, 'acme/new');
+    togglePath(two, 'acme/old');
+    assert.deepEqual(JSON.parse(shared.raw), ['acme/new'], 'stale removal erased a different saved skill');
+    togglePath(one, 'acme/third');
+    assert.deepEqual(JSON.parse(shared.raw), ['acme/new', 'acme/third'], 'stale add resurrected a removal');
+    // Two stale hearts both asking to add (or remove) the same skill must
+    // express the same intent, not toggle the latest persisted value twice.
+    togglePath(one, 'acme/same');
+    togglePath(two, 'acme/same');
+    assert.deepEqual(JSON.parse(shared.raw), ['acme/new', 'acme/third', 'acme/same']);
+    togglePath(one, 'acme/same');
+    togglePath(two, 'acme/same');
+    assert.deepEqual(JSON.parse(shared.raw), ['acme/new', 'acme/third']);
+    // A transient write failure keeps the session usable. Recovery preserves
+    // both its pending change and an unrelated later edit from the other tab.
+    shared.denyWrite = true;
+    togglePath(one, 'acme/unsaved');
+    assert(one.state.favorites.includes('acme/unsaved'));
+    shared.denyWrite = false;
+    togglePath(two, 'acme/persisted');
+    shared.denyRead = true;
+    const writesBefore = one.writes.length;
+    togglePath(one, 'acme/offline');
+    assert.equal(one.writes.length, writesBefore, 'do not replace a collection that cannot be read');
+    shared.denyRead = false;
+    togglePath(one, 'acme/third');
+    assert.deepEqual(JSON.parse(shared.raw), ['acme/new', 'acme/persisted', 'acme/unsaved', 'acme/offline']);
+    assert.deepEqual(Array.from(one.state.favorites), JSON.parse(shared.raw));
 
     const valid = await start(JSON.stringify([id, 'local/other']));
     assert.deepEqual(Array.from(valid.state.favorites), [id, 'local/other']);

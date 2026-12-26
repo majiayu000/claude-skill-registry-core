@@ -83,9 +83,11 @@ let state = {
     searchRevision: 0,
     featured: [],
     featuredIncomplete: false,
+    featuredPending: true,
     plugins: [],
     pluginStatus: 'loading',
     categories: [],
+    categoryIndexAvailable: false,
     stats: {},
     results: [],
     displayedCount: 0,
@@ -309,8 +311,8 @@ function updateHeroStats() {
     });
 }
 
-function updateRegistryCountDisplay() {
-    updateSearchScopeDisplay();
+function updateRegistryCountDisplay({ refreshScope = true } = {}) {
+    if (refreshScope) updateSearchScopeDisplay();
     const dedupedCount = getDisplaySkillCount();
     if (!Number.isFinite(dedupedCount) || dedupedCount <= 0) {
         elements.totalCount.textContent = 'skills';
@@ -396,41 +398,67 @@ function setFeaturedSkills(payload) {
         (payload.count !== undefined && payload.count !== rows.length);
 }
 
+function applyCategoryIndex(categoriesData) {
+    // Navigation is optional. Reject partial breakdowns without blocking search.
+    const categories = categoriesData?.categories;
+    const usable = Array.isArray(categories) && categories.every(category =>
+        typeof category?.code === 'string' && category.code.trim() &&
+        Number.isSafeInteger(category.count) && category.count >= 0) &&
+        new Set(categories.map(category => category.code)).size === categories.length;
+    state.categories = usable ? categories : [];
+    state.categoryIndexAvailable = usable;
+    for (const select of [elements.categoryFilter, elements.leaderboardCategory]) {
+        select.disabled = !usable;
+        if (!usable && select.options?.[0]) select.options[0].textContent = 'All Categories (filter unavailable)';
+    }
+    populateCategoryFilter();
+    populateLeaderboardCategoryFilter();
+    updateHeroStats();
+    if (state.currentView === 'stats') showStats();
+}
+
+async function loadFeaturedCatalog() {
+    const data = await fetchJson(CONFIG.FEATURED_URL).catch(() => null);
+    setFeaturedSkills(data);
+    state.featuredPending = false;
+    if (!state.index) return; // init() will render the selected view.
+    if (state.currentView === 'featured') showFeatured();
+    else if (state.currentView === 'leaderboard' && !elements.leaderboardCategory.value) {
+        void showLeaderboard();
+    } else if (state.currentView === 'favorites' && state.favorites.length) {
+        refreshPendingFavorites(state.featured.map(normalizeSkillRecord));
+    }
+}
+
+async function loadCatalogStats() {
+    state.stats = (await fetchJson(CONFIG.STATS_URL).catch(() => null)) || {};
+    configureSourceFilter(state.stats);
+    if (!state.index) return;
+    // Stats may arrive during full search or after an error. Keep its status and retry button.
+    updateRegistryCountDisplay({ refreshScope: false });
+    updateHeroStats();
+    if (state.currentView === 'stats') showStats();
+}
+
 async function init() {
     elements.sourceFilter.disabled = true;
+    elements.categoryFilter.disabled = true;
+    elements.leaderboardCategory.disabled = true;
     try {
-        // The optional catalog must not hold up search when its response stalls.
+        // Optional panels and their counts must not hold up the first search.
         void loadPluginCatalog();
-        const [rawIndex, taxonomyData, featuredData, categoriesData, statsData] = await Promise.all([
+        void loadFeaturedCatalog();
+        void loadCatalogStats();
+        const categoryIndex = fetchJson(CONFIG.CATEGORIES_URL).catch(() => null);
+        const [rawIndex, taxonomyData] = await Promise.all([
             fetchJson(CONFIG.INDEX_URL),
-            fetchJson(CONFIG.TAXONOMY_URL),
-            fetchJson(CONFIG.FEATURED_URL).catch(() => null),
-            fetchJson(CONFIG.CATEGORIES_URL).catch(() => null),
-            fetchJson(CONFIG.STATS_URL).catch(() => ({}))
+            fetchJson(CONFIG.TAXONOMY_URL)
         ]);
 
         validateCategoryTaxonomy(taxonomyData);
         configureCategoryTaxonomy(taxonomyData);
         state.index = normalizeSearchIndex(rawIndex);
         state.taxonomy = taxonomyData;
-        setFeaturedSkills(featuredData);
-        // Category navigation is optional. Do not leave a working search index
-        // behind a fatal loading message, or show a partial category breakdown.
-        const categories = categoriesData?.categories;
-        const usable = Array.isArray(categories) && categories.every(category =>
-            typeof category?.code === 'string' && category.code.trim() &&
-            Number.isSafeInteger(category.count) && category.count >= 0) &&
-            new Set(categories.map(category => category.code)).size === categories.length;
-        state.categories = usable ? categories : [];
-        if (!usable) {
-            for (const select of [elements.categoryFilter, elements.leaderboardCategory]) {
-                select.disabled = true;
-                const all = select.options?.[0];
-                if (all) all.textContent = 'All Categories (filter unavailable)';
-            }
-        }
-        state.stats = statsData || {};
-        configureSourceFilter(state.stats);
 
         state.fuse = new Fuse(state.index.s, CONFIG.FUSE_OPTIONS);
 
@@ -438,29 +466,30 @@ async function init() {
         updateHeroStats();
         elements.lastUpdated.textContent = `Updated: ${state.index.v}`;
 
-        populateCategoryFilter();
-        populateLeaderboardCategoryFilter();
+        // Labels depend on the taxonomy, but search does not need navigation.
+        void categoryIndex.then(applyCategoryIndex);
 
         if (state.currentView === 'favorites') {
             showFavorites();
         } else if (state.currentView === 'plugins') {
             showPlugins();
+        } else if (state.currentView === 'leaderboard') {
+            void showLeaderboard();
         } else {
-            if (state.currentView === 'leaderboard') void showLeaderboard();
-            else showFeatured();
-            // Treat ?q= as a default, not permission to replace a restored value
-            // or text the visitor has edited (including an intentional clear).
-            const initialQuery = new URLSearchParams(globalThis.location?.search || '').get('q');
-            const input = elements.searchInput;
-            if (state.currentView !== 'leaderboard' && state.startupInput === 'untouched' && initialQuery) {
-                if (!input.value) input.value = initialQuery;
-                search(input.value);
-            } else if (['elapsed', 'submitted'].includes(state.startupInput) && input.value) {
-                runInputSearch(input.value, state.startupInput === 'submitted');
-            } else if (state.currentView === 'search' && hasActiveFilters()) {
-                // Apply any Stars or Tags choices made while the index was loading.
-                runFilterSearch();
-            }
+            showFeatured();
+        }
+
+        // A tab click dismisses the linked default. Typing or submitting
+        // afterwards still requests a search, whichever tab was selected.
+        const input = elements.searchInput;
+        const initialQuery = new URLSearchParams(globalThis.location?.search || '').get('q');
+        if (['elapsed', 'submitted'].includes(state.startupInput) && input.value) {
+            runInputSearch(input.value, state.startupInput === 'submitted');
+        } else if (state.startupInput === 'untouched' && initialQuery) {
+            if (!input.value) input.value = initialQuery;
+            search(input.value);
+        } else if (state.currentView === 'search' && hasActiveFilters()) {
+            runFilterSearch();
         }
 
         const statsTab = document.getElementById('stats-tab');
@@ -819,6 +848,7 @@ elements.navTabs.addEventListener('click', (e) => {
         searchAfterTyping.cancel?.();
         searchComposition = null;
         pausedSubmission = null;
+        if (!state.fuse) state.startupInput = 'navigated';
         const view = tab.dataset.view;
         switchView(view);
         elements.searchInput.value = '';
@@ -1098,8 +1128,12 @@ function initTheme() {
 
 elements.themeToggle.addEventListener('click', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('theme', state.theme);
     initTheme();
+    try {
+        localStorage.setItem('theme', state.theme);
+    } catch {
+        // The theme still applies for this page when preferences cannot be saved.
+    }
 });
 
 initTheme();
