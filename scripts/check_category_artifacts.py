@@ -133,14 +133,25 @@ def build_report(
                     )
                 )
                 continue
-            manifest_path = categories_dir.parent / manifest_ref
-            if not manifest_path.exists():
+            manifest_path = categories_dir / pointer_path.stem / "manifest.json"
+            expected_ref = manifest_path.relative_to(categories_dir.parent).as_posix()
+            if manifest_ref != expected_ref:
+                issues.append(
+                    ArtifactIssue(
+                        severity="error",
+                        code="category-pointer-manifest-mismatch",
+                        path=rel_path,
+                        message=f"category pointer must reference {expected_ref}",
+                    )
+                )
+                continue
+            if not manifest_path.is_file():
                 issues.append(
                     ArtifactIssue(
                         severity="error",
                         code="category-manifest-missing",
                         path=manifest_ref,
-                        message="category manifest referenced by pointer does not exist",
+                        message="category manifest referenced by pointer is missing or is not a file",
                     )
                 )
 
