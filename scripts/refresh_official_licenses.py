@@ -4,7 +4,8 @@
 Archives are never re-downloaded, so a later upstream relicense would otherwise
 never reach the registry. For every archive whose repo is listed in
 ``policy/official-sources.json`` this reads the upstream SKILL.md and license
-files from raw.githubusercontent.com (no API quota) and applies the upstream
+files from raw.githubusercontent.com (GitHub Contents API on sustained HTTP 503)
+and applies the upstream
 license when the archived Markdown body still matches the upstream body. When
 upstream declares no license and has no license file this script can identify,
 the recorded license is kept and the archive is reported as
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -55,6 +57,15 @@ def fetch_raw(url: str, timeout: int = 20) -> str | None:
     """Return the file text, None for a missing file; other failures raise."""
     request = urllib.request.Request(url, headers={"User-Agent": "claude-skill-registry"})
     for attempt in range(3):
+        if attempt == 2:
+            # A busy raw CDN may keep returning 503. Keep the encoded ref and path intact.
+            owner, repo, ref, path = url.removeprefix(f"{RAW_BASE}/").split("/", 3)
+            request = urllib.request.Request(
+                f"https://api.github.com/repos/{owner}/{repo}/contents/{path}?ref={ref}",
+                headers={"Accept": "application/vnd.github.raw+json", "User-Agent": "claude-skill-registry"},
+            )
+            if token := os.environ.get("GITHUB_TOKEN"):
+                request.add_unredirected_header("Authorization", f"Bearer {token}")
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read().decode("utf-8", errors="replace")
