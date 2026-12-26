@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -53,13 +54,17 @@ Fetcher = Callable[[str], "str | None"]
 def fetch_raw(url: str, timeout: int = 20) -> str | None:
     """Return the file text, None for a missing file; other failures raise."""
     request = urllib.request.Request(url, headers={"User-Agent": "claude-skill-registry"})
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            if exc.code != 503 or attempt == 2:
+                raise
+            exc.close()
+            time.sleep(2**attempt)
 
 
 def detect_license_text(text: str) -> str:
