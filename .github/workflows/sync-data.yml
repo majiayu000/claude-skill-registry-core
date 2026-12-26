@@ -416,8 +416,8 @@ jobs:
           PY
 
       - name: Refresh official skill licenses
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: python scripts/refresh_official_licenses.py --skills-dir skills --apply
-
       - name: Withhold archive bodies without redistribution approval
         run: |
           python scripts/withheld_archives.py --skills-dir skills --apply
