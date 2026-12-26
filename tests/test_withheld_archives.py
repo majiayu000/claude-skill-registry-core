@@ -3,7 +3,12 @@
 import asyncio
 import json
 import sys
+import time
+import urllib.error
+import urllib.request
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -212,6 +217,32 @@ def test_refresh_applies_upstream_license_and_current_file(tmp_path):
     withheld_archives.main(["--skills-dir", str(tmp_path), "--apply"])
     assert (current / "SKILL.md").exists() and (older / "SKILL.md").exists()
     assert [p.name for p in bundled.iterdir()] == ["metadata.json"]
+
+
+def test_license_fetch_recovers_from_upstream_overload(monkeypatch):
+    url = "https://raw.githubusercontent.com/example/repo/main/LICENSE"
+    busy = urllib.error.HTTPError(url, 503, "Backend.max_conn reached", {}, None)
+    request = Mock(side_effect=[busy, busy, BytesIO(b"license")])
+    delays = []
+    monkeypatch.setattr(urllib.request, "urlopen", request)
+    monkeypatch.setattr(time, "sleep", delays.append)
+    assert refresh_official_licenses.fetch_raw(url) == "license"
+    assert delays == [1, 2]
+
+
+@pytest.mark.parametrize("status, attempts", [(503, 3), (403, 1), (404, 1)])
+def test_license_fetch_preserves_failure_and_missing_file_semantics(monkeypatch, status, attempts):
+    url = "https://raw.githubusercontent.com/example/repo/main/LICENSE"
+    request = Mock(side_effect=urllib.error.HTTPError(url, status, "failed", {}, None))
+    monkeypatch.setattr(urllib.request, "urlopen", request)
+    monkeypatch.setattr(time, "sleep", lambda delay: None)
+    if status == 404:
+        assert refresh_official_licenses.fetch_raw(url) is None
+    else:
+        with pytest.raises(urllib.error.HTTPError) as error:
+            refresh_official_licenses.fetch_raw(url)
+        assert error.value.code == status
+    assert request.call_count == attempts
 
 
 def test_refresh_dry_run_writes_nothing_and_cli_fails_on_fetch_errors(tmp_path, monkeypatch, capsys):
