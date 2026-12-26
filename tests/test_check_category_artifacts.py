@@ -106,3 +106,29 @@ def test_category_artifact_cli_reports_malformed_pointers_and_continues(tmp_path
         ("category-pointer-invalid-json", "categories/a.json"),
         ("category-pointer-invalid-json", "categories/b.json"),
     ]
+
+
+def test_cli_rejects_cross_wired_and_non_file_manifests(tmp_path):
+    guard = _load_module()
+    categories = tmp_path / "docs" / "categories"
+    for pointer, target in (("a", "b"), ("b", "b"), ("c", "c")):
+        _write_json(
+            categories / f"{pointer}.json",
+            {
+                "category": pointer,
+                "deprecated_full_payload": True,
+                "manifest": f"categories/{target}/manifest.json",
+            },
+        )
+    _write_json(categories / "b" / "manifest.json", {"parts": []})
+    (categories / "c" / "manifest.json").mkdir(parents=True)
+    report_path = tmp_path / "report.json"
+
+    assert guard.main(["--categories-dir", str(categories), "--output-json", str(report_path)]) == 1
+
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["pointer_count"] == 3
+    assert [(e["code"], Path(e["path"]).as_posix()) for e in report["errors"]] == [
+        ("category-pointer-manifest-mismatch", "categories/a.json"),
+        ("category-manifest-missing", "categories/c/manifest.json"),
+    ]
