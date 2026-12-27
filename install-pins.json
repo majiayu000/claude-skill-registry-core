@@ -3280,8 +3280,8 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:03a3f55658d3d6f17c051764024dfec99074ec23d9a03983ddab5c470620634e",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "4a76fa920e7334344ee008894c00ef7b1c1709cf",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "crlf-injection",
    "description": "CRLF injection playbook. Use when user input reaches HTTP response headers, Location redirects, Set-Cookie values, or log files where carriage-return/line-feed characters can split or inject content."
   },
@@ -4219,8 +4219,8 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:5b9911c99ff161de1b584251824b9cccc31c02f6a3e467cae5e503032f55c1a4",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "4a76fa920e7334344ee008894c00ef7b1c1709cf"
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d"
   },
   "44pgkmo0w_wg8fdyphegbt8ixeougrm1ajcy08bs1cu": {
    "status": "pinned",
@@ -4229,8 +4229,8 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:f960753f76bfcb0dc7014a0214588308d7799c1ed34d9c17f98d594a3e2447ab",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "4a76fa920e7334344ee008894c00ef7b1c1709cf",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "auth-sec",
    "description": "Entry P1 category router for authentication and authorization. Use when testing login flows, sessions, object authorization, JWT, OAuth, CORS, CSRF, and enterprise SSO weaknesses before any deeper auth topic skill."
   },
@@ -6053,7 +6053,7 @@
    "repo": "KunanonJ/superstacks",
    "branch": "main",
    "digest": "sha256:3cc67527b27218066fdce7754a7c9b8e1017714408b173ce5b9a1f0f1d19644e",
-   "checked_at": "2026-12-20T11:56:54+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "d55f3debbd10a91cb6e2ba5d8a2328e2feec8293"
   },
   "69wzw4au1crj0ywvl8ryoehqx6anp3xpvrgj_ypxsfk": {
@@ -7853,8 +7853,8 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:ff08ad872fa5d3ee6de92d53bfc5164769bbe8204aaafa3d6d9226288ef825bc",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "4a76fa920e7334344ee008894c00ef7b1c1709cf",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "open-redirect",
    "description": "Open redirect playbook. Use when URL parameters, form actions, or JavaScript sinks control navigation targets and may redirect users to attacker-controlled destinations."
   },
@@ -16171,8 +16171,8 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:e8d576fea77ec24f32078e7d98d3edc0da8c55985867660bfbb67204a6655661",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "4a76fa920e7334344ee008894c00ef7b1c1709cf",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "clickjacking",
    "description": "Clickjacking playbook. Use when testing whether target pages can be framed, whether X-Frame-Options or CSP frame-ancestors are properly configured, and whether UI redress attacks can trigger sensitive actions."
   },
@@ -21348,7 +21348,7 @@
    "repo": "HSigei/forgeCLI",
    "branch": "main",
    "digest": "sha256:2ebe0e8acfc301a4986ac508cc5e032727e01f0246dff1df8b2073dcae2ea86f",
-   "checked_at": "2026-12-20T11:56:54+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "7127cb7c92117f392428d4b003d01818622284c3",
    "name": "hunt-ntlm-info",
    "description": "Hunt NTLM/Negotiate information disclosure on internet-reachable IIS/SharePoint/Exchange. Anonymous NTLM Type-2 challenge capture leaks NetBIOS domain, internal DNS forest, computer name, AD timestamp via AV_PAIRS structure. Default Windows-installer hostnames (WIN-XXXXXXXXXXX pattern) signal lazy provisioning. Use when target advertises `WWW-Authenticate: NTLM` or `Negotiate` headers anonymously."
@@ -34195,8 +34195,8 @@
    "repo": "I-Synergy/AI",
    "branch": "main",
    "digest": "sha256:5588503e6c9e4454407ccdead42060a8e99d2dc56bba0bb2287c705f02118567",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "1384efbac062a4f8bafbb3b74eecaef83efd0181",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "95e459334209534487dd3de9313fe6e3efbbe02d",
    "name": "csharp-async",
    "description": "Get best practices for C# async programming Use when writing or reviewing C# async code, task-based APIs or async streams."
   },
@@ -43015,8 +43015,8 @@
    "repo": "I-Synergy/AI",
    "branch": "main",
    "digest": "sha256:b0903c2be88d5a1f2bd70b41bd05fef2439a844de36f191aebf73a2a51ada6aa",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "1384efbac062a4f8bafbb3b74eecaef83efd0181",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "95e459334209534487dd3de9313fe6e3efbbe02d",
    "name": "documentation-writer",
    "description": "Diátaxis Documentation Expert. An expert technical writer specializing in creating high-quality software documentation, guided by the principles and structure of the Diátaxis technical documentation authoring framework. Use when writing or restructuring project documentation in the Diataxis framework (tutorials, how-to guides, reference and explanation)."
   },
@@ -43260,8 +43260,8 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:d3da8c0ed9b11b621cda769310d9dea451e635909fc4a8911fc298243d0a4bca",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "4a76fa920e7334344ee008894c00ef7b1c1709cf",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "api-sec",
    "description": "Entry P1 category router for API security. Use when choosing between API recon, authorization, token abuse, and hidden-parameter workflows before any deeper API topic skill."
   },
@@ -49725,8 +49725,8 @@
    "repo": "I-Synergy/AI",
    "branch": "main",
    "digest": "sha256:1764efd82823f2dfc5ffd138fcca6ed84c1b78651d42e0f93ee82c81d0a43d55",
-   "checked_at": "2026-12-20T11:56:54+00:00",
-   "commit": "1384efbac062a4f8bafbb3b74eecaef83efd0181",
+   "checked_at": "2026-12-27T12:02:13+00:00",
+   "commit": "95e459334209534487dd3de9313fe6e3efbbe02d",
    "name": "aspnet-minimal-api-openapi",
    "description": "Create ASP.NET Minimal API endpoints with proper OpenAPI documentation Use when creating ASP.NET Minimal API endpoints that need OpenAPI documentation."
   },
