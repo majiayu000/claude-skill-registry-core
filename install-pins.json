@@ -3264,7 +3264,7 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:03a3f55658d3d6f17c051764024dfec99074ec23d9a03983ddab5c470620634e",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "crlf-injection",
    "description": "CRLF injection playbook. Use when user input reaches HTTP response headers, Location redirects, Set-Cookie values, or log files where carriage-return/line-feed characters can split or inject content."
@@ -3678,7 +3678,7 @@
    "repo": "HaroldZ32/My-Power-Dsh",
    "branch": "master",
    "digest": "sha256:1be137cfb44c11c2df9b91795cb69174ba0f98ceb8021468b3790c65698d67df",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "3f3ajkchxgyoktsogqjn3evq_06fxivfj1zm8elht8y": {
    "status": "upstream_changed",
@@ -4211,7 +4211,7 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:5b9911c99ff161de1b584251824b9cccc31c02f6a3e467cae5e503032f55c1a4",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d"
   },
   "44pgkmo0w_wg8fdyphegbt8ixeougrm1ajcy08bs1cu": {
@@ -4221,7 +4221,7 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:f960753f76bfcb0dc7014a0214588308d7799c1ed34d9c17f98d594a3e2447ab",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "auth-sec",
    "description": "Entry P1 category router for authentication and authorization. Use when testing login flows, sessions, object authorization, JWT, OAuth, CORS, CSRF, and enterprise SSO weaknesses before any deeper auth topic skill."
@@ -6045,7 +6045,7 @@
    "repo": "KunanonJ/superstacks",
    "branch": "main",
    "digest": "sha256:3cc67527b27218066fdce7754a7c9b8e1017714408b173ce5b9a1f0f1d19644e",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "d55f3debbd10a91cb6e2ba5d8a2328e2feec8293"
   },
   "69wzw4au1crj0ywvl8ryoehqx6anp3xpvrgj_ypxsfk": {
@@ -7507,7 +7507,7 @@
    "repo": "cosmoxorigin/cosmox-muse-skill-vault",
    "branch": "main",
    "digest": "sha256:f9d30cf842083cfe73755c8a7f70e630941b1d789a27af47e1ed1523681f50be",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "159ce388f8437a30f2caeece3719313659b2ab7f",
    "name": "xml-pro",
    "description": "XML processing — parsing, XPath/XSLT, schemas, and safe handling — use when integrating with XML-based systems."
@@ -7857,7 +7857,7 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:ff08ad872fa5d3ee6de92d53bfc5164769bbe8204aaafa3d6d9226288ef825bc",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "open-redirect",
    "description": "Open redirect playbook. Use when URL parameters, form actions, or JavaScript sinks control navigation targets and may redirect users to attacker-controlled destinations."
@@ -7960,7 +7960,7 @@
    "repo": "cosmoxorigin/cosmox-muse-skill-vault",
    "branch": "main",
    "digest": "sha256:02a6443a0a77e3aaa42e1f36a6d22a1d5668e32aee7c74ff321d3e0ba743b9e9",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "159ce388f8437a30f2caeece3719313659b2ab7f",
    "name": "zsh-pro",
    "description": "Zsh guidance — interactive shell mastery, completion, prompt themes, plugins, and scripting differences from bash."
@@ -11649,7 +11649,7 @@
    "repo": "IpongJkBase/agent-skill",
    "branch": "main",
    "digest": "sha256:c84f3ecfd6a0fd1c46abf6805a0bbc26ea0b94a104f457e243ccf0943ece123c",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "b66d33a9dcc507c05f08e4802708734aad56bdb0",
    "name": "design",
    "description": "Comprehensive design skill: brand identity, design tokens, UI styling, logo generation (55 styles, Gemini, Atlas Cloud, or MuAPI AI), corporate identity program (50 deliverables, CIP mockups), HTML presentations (Chart.js), banner design (22 styles, social/ads/web/print), icon design (15 styles, SVG, Gemini 3.1 Pro), social photos (HTML→screenshot, multi-platform). Actions: design logo, create CIP, generate mockups, build slides, design banner, generate icon, create social photos, social media images, brand identity, design system. Platforms: Facebook, Twitter, LinkedIn, YouTube, Instagram, Pinterest, TikTok, Threads, Google Ads."
@@ -16191,7 +16191,7 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:e8d576fea77ec24f32078e7d98d3edc0da8c55985867660bfbb67204a6655661",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "clickjacking",
    "description": "Clickjacking playbook. Use when testing whether target pages can be framed, whether X-Frame-Options or CSP frame-ancestors are properly configured, and whether UI redress attacks can trigger sensitive actions."
@@ -16638,7 +16638,7 @@
    "repo": "EmirhanSimsek2/ritim",
    "branch": "main",
    "digest": "sha256:a4bf588cbdb62b4ee59fe65261f5f8d4e3a8e412cbf371d604332ee8bf83e540",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "e6tc2dl0d03za1dn0-jgsevt7crryusca0jcnqt7q5s": {
    "status": "ambiguous",
@@ -19879,7 +19879,7 @@
    "repo": "Anubis-studios/White-label",
    "branch": "main",
    "digest": "sha256:f656d09985779486a579db4f995a99adfe9d8f61e924bd570296eff1f226d8c1",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "g0wkycpdik4nbiemhllso2bbx95yn20plndiogmeevw": {
    "status": "pinned",
@@ -21361,7 +21361,7 @@
    "repo": "HSigei/forgeCLI",
    "branch": "main",
    "digest": "sha256:2ebe0e8acfc301a4986ac508cc5e032727e01f0246dff1df8b2073dcae2ea86f",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "7127cb7c92117f392428d4b003d01818622284c3",
    "name": "hunt-ntlm-info",
    "description": "Hunt NTLM/Negotiate information disclosure on internet-reachable IIS/SharePoint/Exchange. Anonymous NTLM Type-2 challenge capture leaks NetBIOS domain, internal DNS forest, computer name, AD timestamp via AV_PAIRS structure. Default Windows-installer hostnames (WIN-XXXXXXXXXXX pattern) signal lazy provisioning. Use when target advertises `WWW-Authenticate: NTLM` or `Negotiate` headers anonymously."
@@ -22744,7 +22744,7 @@
    "repo": "lithqube/klubhub",
    "branch": "main",
    "digest": "sha256:567326e926d5bab0548aad11effaa6aef3d4dfa1ed385af22413628f49a48285",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "2c1cc4efb92293be3e11e44d7d73791aa53b877d"
   },
   "hnnzg7p6lbk-fst826-apyyjn5zkbgvqbgnz537bkmw": {
@@ -26758,7 +26758,7 @@
    "repo": "lithqube/klubhub",
    "branch": "main",
    "digest": "sha256:f5cd628ceed4190dc9b2e3c102795be87cd781797679d548833209cee36cb597",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "2c1cc4efb92293be3e11e44d7d73791aa53b877d"
   },
   "jv_hztxk17isjzq6j8n9zzbebnjjmoovtqxqld5vfxc": {
@@ -31549,7 +31549,7 @@
    "repo": "HaroldZ32/My-Power-Dsh",
    "branch": "master",
    "digest": "sha256:c5512fb494945183219f23fe3edd05c601a09c396c5771bd750bf8a079b62d3e",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "mp1syu0qfdgyoujm9vpkqstkhm48hwula12jcbdv0r8": {
    "status": "pinned",
@@ -34220,7 +34220,7 @@
    "repo": "I-Synergy/AI",
    "branch": "main",
    "digest": "sha256:5588503e6c9e4454407ccdead42060a8e99d2dc56bba0bb2287c705f02118567",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "95e459334209534487dd3de9313fe6e3efbbe02d",
    "name": "csharp-async",
    "description": "Get best practices for C# async programming Use when writing or reviewing C# async code, task-based APIs or async streams."
@@ -36026,7 +36026,7 @@
    "repo": "beginwithu/agent-skills",
    "branch": "main",
    "digest": "sha256:1eb9e2c4d35adc3b98e10703c03909a92d2e45244095287f88e023ce7c307024",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "p_qucu2gxtthhwtusz9tmrd12dc6xnjft4ocn8vqivu": {
    "status": "upstream_unavailable",
@@ -43026,7 +43026,7 @@
    "repo": "I-Synergy/AI",
    "branch": "main",
    "digest": "sha256:b0903c2be88d5a1f2bd70b41bd05fef2439a844de36f191aebf73a2a51ada6aa",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "95e459334209534487dd3de9313fe6e3efbbe02d",
    "name": "documentation-writer",
    "description": "Diátaxis Documentation Expert. An expert technical writer specializing in creating high-quality software documentation, guided by the principles and structure of the Diátaxis technical documentation authoring framework. Use when writing or restructuring project documentation in the Diataxis framework (tutorials, how-to guides, reference and explanation)."
@@ -43271,7 +43271,7 @@
    "repo": "Aqr325/BaiZe",
    "branch": "main",
    "digest": "sha256:d3da8c0ed9b11b621cda769310d9dea451e635909fc4a8911fc298243d0a4bca",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "a8c49752471a3ae91b0ca6383102478f77c5cc8d",
    "name": "api-sec",
    "description": "Entry P1 category router for API security. Use when choosing between API recon, authorization, token abuse, and hidden-parameter workflows before any deeper API topic skill."
@@ -44640,7 +44640,7 @@
    "repo": "cosmoxorigin/cosmox-muse-skill-vault",
    "branch": "main",
    "digest": "sha256:11b62c14a01e4238297858321e94e1513d0aca2b051506a475ecdce860ecff35",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "159ce388f8437a30f2caeece3719313659b2ab7f",
    "name": "waf-pro",
    "description": "Deploy and operate web application firewalls — policy tuning, bot management, and virtual patching done right."
@@ -49725,7 +49725,7 @@
    "repo": "I-Synergy/AI",
    "branch": "main",
    "digest": "sha256:1764efd82823f2dfc5ffd138fcca6ed84c1b78651d42e0f93ee82c81d0a43d55",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:02:13+00:00",
    "commit": "95e459334209534487dd3de9313fe6e3efbbe02d",
    "name": "aspnet-minimal-api-openapi",
    "description": "Create ASP.NET Minimal API endpoints with proper OpenAPI documentation Use when creating ASP.NET Minimal API endpoints that need OpenAPI documentation."
@@ -51545,7 +51545,7 @@
    "repo": "EmirhanSimsek2/ritim",
    "branch": "main",
    "digest": "sha256:2f00048c9d862fab969b8543347049112c78ed8bfbc0be244c38de2501fb37cb",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "yivgcjpcnvzi7jrohlt2wkka117m5g-ygvddtw_ccle": {
    "status": "bundled_files",
@@ -52174,7 +52174,7 @@
    "repo": "rocketonthemoon/weft",
    "branch": "main",
    "digest": "sha256:e873afc7317fa4f463fc3f0c76c48bb9e5f361b022c961af62907984fdeeb93b",
-   "checked_at": "2026-12-27T12:22:18+00:00"
+   "checked_at": "2026-12-27T12:38:32+00:00"
   },
   "yuardydv2vjbto_3uram86ohpx6u8ekfznuqrvxree0": {
    "status": "bundled_files",
@@ -52419,7 +52419,7 @@
    "repo": "lithqube/klubhub",
    "branch": "main",
    "digest": "sha256:0191bd4d48e2d669095146630ac5b5fa3624b5bd9052a4769c24009586fb936f",
-   "checked_at": "2026-12-27T12:22:18+00:00",
+   "checked_at": "2026-12-27T12:38:32+00:00",
    "commit": "2c1cc4efb92293be3e11e44d7d73791aa53b877d"
   },
   "yxrpvqcb3mlrt5xvyq7zj_nawmeisymmzxdnaiu2mpm": {
