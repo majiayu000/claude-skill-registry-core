@@ -1,6 +1,8 @@
 import json
 import subprocess
 import sys
+
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,6 +108,8 @@ def test_cli_rejects_unnamed_plugins_without_replacing_summary(tmp_path):
 
     for bad_plugin in (None, [], {}, {"name": 1}, {"name": "   "}):
         plugins.write_text(json.dumps({"plugins": [{"name": "valid"}, bad_plugin]}), encoding="utf-8")
+        with pytest.raises(ValueError, match="plugin at index 1 is missing a valid name"):
+            build_registry_summary.load_plugin_count(plugins)
         result = subprocess.run(
             [sys.executable, str(SCRIPTS_DIR / "build_registry_summary.py"), "--registry",
              str(registry), "--plugins", str(plugins), "--output", str(output)],
