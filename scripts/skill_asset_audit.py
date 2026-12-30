@@ -19,7 +19,7 @@ DOC_EXTENSIONS = {".md", ".markdown", ".rst", ".txt", ".adoc"}
 
 _EXEC_REF_RE = re.compile(
     r"(?<![\w/])(?:\./)?[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_.\-]+)*\."
-    r"(?:py|sh|bash|js|mjs|ts|tsx|rb|go|rs|pl|ps1|lua|php)\b"
+    r"(?ai:" + "|".join(re.escape(ext[1:]) for ext in sorted(EXEC_EXTENSIONS)) + r")\b"
 )
 _DOC_REF_RE = re.compile(
     r"(?<![\w/])(?:\./)?(?:references|reference|docs|assets|templates)/"
