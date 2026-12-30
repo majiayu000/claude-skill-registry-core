@@ -130,6 +130,31 @@ def content_drift_resolution(
     )
 
 
+def select_unambiguous_removals(
+    removals: list[dict[str, Any]], skipped_reasons: Counter[str], limit: int | None,
+) -> list[dict[str, Any]]:
+    # Both drift strategies require a unique newer source to overwrite a target.
+    # Check the whole group before applying --limit, which might hide a peer.
+    newest: dict[str, datetime] = {}
+    tied: set[str] = set()
+    for row in removals:
+        if row["operation"] != "replace_target_remove_source":
+            continue
+        target = row["target_path"]
+        stamp = parse_downloaded_at(row["source_downloaded_at"])
+        if stamp is None:
+            raise ValueError(f"replacement has no valid source timestamp: {target}")
+        if target not in newest or stamp > newest[target]:
+            newest[target] = stamp
+            tied.discard(target)
+        elif stamp == newest[target]:
+            tied.add(target)
+    selected = [row for row in removals if row["target_path"] not in tied]
+    if tied:
+        skipped_reasons["shared target has tied newest sources"] += len(removals) - len(selected)
+    return selected[:limit]
+
+
 def order_and_deduplicate_replacements(removals: list[dict[str, Any]]) -> list[dict[str, Any]]:
     grouped: dict[str, list[dict[str, Any]]] = {}
     for removal in removals:
@@ -238,12 +263,17 @@ def build_cleanup_plan(
         }
         removal.update(context)
         removals.append(removal)
-        source_counts[source_category(detail)] += 1
-        target_counts[removal["target_category"]] += 1
-        if max_removals is not None and len(removals) >= max_removals:
+        if (
+            content_drift_strategy == CONTENT_DRIFT_REFUSE
+            and max_removals is not None and len(removals) >= max_removals
+        ):
             break
 
+    removals = select_unambiguous_removals(removals, skipped_reasons, max_removals)
     removals = order_and_deduplicate_replacements(removals)
+    for removal in removals:
+        source_counts[source_category(removal)] += 1
+        target_counts[removal["target_category"]] += 1
 
     return {
         "schema_version": SCHEMA_VERSION,
