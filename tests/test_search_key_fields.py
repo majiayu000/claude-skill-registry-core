@@ -1,14 +1,35 @@
 """Stable search keys must not contain blank or padded identity fields."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
+
+import pytest
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1] / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from artifact_api_records import search_key_errors
+from rebuild_registry import scan_skills as scan_registry_skills
+from search_sources import scan_skills_v2
+
+
+@pytest.mark.parametrize("field,ending", [("github_path", "\n"), ("path", " ")])
+def test_listed_git_directory_with_trailing_whitespace_keeps_its_identity(tmp_path, field, ending):
+    folder = tmp_path / "development" / "example"
+    folder.mkdir(parents=True)
+    directory = "skills/example" + ending
+    metadata = {"name": "example", "repo": "acme/demo", field: directory, "license": "NOASSERTION"}
+    (folder / "metadata.json").write_text(json.dumps(metadata))
+    expected = f"{directory}/SKILL.md"
+    (record,) = scan_skills_v2(tmp_path)
+    assert record["tier"] == "listed"
+    assert record["install"] == f"acme/demo/{expected}"
+    assert record["path"] == expected
+    assert not search_key_errors([{"i": record["install"], "b": record["branch"]}], set())
+    assert scan_registry_skills(tmp_path)[0]["path"] == expected
 
 
 class SearchKeyFieldTests(unittest.TestCase):
