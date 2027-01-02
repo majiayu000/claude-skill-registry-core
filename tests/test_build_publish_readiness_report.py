@@ -275,9 +275,9 @@ def test_report_checks_declared_category_even_when_counts_match(tmp_path):
             assert report["issues"] == []
 
 
-def test_cli_reconciles_category_manifest_count_aliases(tmp_path):
+def test_report_reconciles_category_manifest_count_aliases(tmp_path):
     manifest = "docs/categories/other/manifest.json"
-    output = tmp_path / "report.json"
+    reporter = _load_module()
     _write_json(tmp_path / "registry-manifest.json", {})
     _write_json(tmp_path / "provenance/merge-source.json", {})
     _write_json(tmp_path / "provenance/publish-status.json", {"status": "passed"})
@@ -294,8 +294,7 @@ def test_cli_reconciles_category_manifest_count_aliases(tmp_path):
     ):
         _write_json(tmp_path / "docs/stats.json", {"category_counts": {"other": stats_count}})
         _write_json(tmp_path / manifest, fields)
-        _run_cli(tmp_path, output)
-        report = json.loads(output.read_text(encoding="utf-8"))
+        report = reporter.build_report(tmp_path)
         assert report["readiness"] == ("not_ready" if issue_codes else "ready")
         assert report["category_count"] == reported_count
         assert [issue["code"] for issue in report["issues"]] == issue_codes
