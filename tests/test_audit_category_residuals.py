@@ -380,7 +380,7 @@ def test_report_blocks_review_target_status_by_default(tmp_path):
     assert report["buckets"][0]["target_status_counts"] == {"legacy": 1}
 
 
-def test_gap_counts_unique_classified_skills_in_the_archive(tmp_path):
+def test_gap_counts_unique_classified_skills_in_the_archive(tmp_path, capsys):
     audit = _load_module()
     skills_dir = tmp_path / "skills"
     for category, name in [("other", "seen"), ("other", "unseen"), ("data", "outside")]:
@@ -393,10 +393,15 @@ def test_gap_counts_unique_classified_skills_in_the_archive(tmp_path):
     for scope, expected_archive, expected_covered, existing_rows in [
         ({"other"}, 2, 1, 3), (set(), 3, 2, 4), ({"data"}, 1, 1, 1),
     ]:
-        summary = audit.build_report(
+        report = audit.build_report(
             skills_dir=skills_dir, classification_jsonl=classification, from_categories=scope,
-        )["summary"]
+        )
+        summary = report["summary"]
         assert summary["scoped_archive_skill_count"] == expected_archive
         assert summary["scoped_existing_source_count"] == existing_rows
         assert summary["scoped_archive_classification_gap"] == expected_archive - expected_covered
+        audit.print_text_report(report, limit=0)
+        output = capsys.readouterr().out
+        assert f"Scoped classification rows with existing source directories: {existing_rows}" in output
+        assert f"Scoped archive skills with classification rows: {expected_covered}" in output
         assert summary["scoped_classified_archive_skill_count"] == expected_covered
