@@ -130,32 +130,9 @@ def content_drift_resolution(
     )
 
 
-def select_unambiguous_removals(
+def order_and_deduplicate_replacements(
     removals: list[dict[str, Any]], skipped_reasons: Counter[str], limit: int | None,
 ) -> list[dict[str, Any]]:
-    # Both drift strategies require a unique newer source to overwrite a target.
-    # Check the whole group before applying --limit, which might hide a peer.
-    newest: dict[str, datetime] = {}
-    tied: set[str] = set()
-    for row in removals:
-        if row["operation"] != "replace_target_remove_source":
-            continue
-        target = row["target_path"]
-        stamp = parse_downloaded_at(row["source_downloaded_at"])
-        if stamp is None:
-            raise ValueError(f"replacement has no valid source timestamp: {target}")
-        if target not in newest or stamp > newest[target]:
-            newest[target] = stamp
-            tied.discard(target)
-        elif stamp == newest[target]:
-            tied.add(target)
-    selected = [row for row in removals if row["target_path"] not in tied]
-    if tied:
-        skipped_reasons["shared target has tied newest sources"] += len(removals) - len(selected)
-    return selected[:limit]
-
-
-def order_and_deduplicate_replacements(removals: list[dict[str, Any]]) -> list[dict[str, Any]]:
     grouped: dict[str, list[dict[str, Any]]] = {}
     for removal in removals:
         grouped.setdefault(str(removal.get("target_path") or ""), []).append(removal)
@@ -170,13 +147,14 @@ def order_and_deduplicate_replacements(removals: list[dict[str, Any]]) -> list[d
         ]
         winner: dict[str, Any] | None = None
         if replacements:
-            winner = max(
-                replacements,
-                key=lambda removal: parse_downloaded_at(
-                    removal.get("source_downloaded_at")
-                )
-                or datetime.min.replace(tzinfo=timezone.utc),
-            )
+            # Resolve the complete group before --limit can hide a newer source or a tie.
+            by_time = [(parse_downloaded_at(row["source_downloaded_at"]), row) for row in replacements]
+            newest = max(stamp for stamp, _ in by_time)
+            winners = [row for stamp, row in by_time if stamp == newest]
+            if len(winners) != 1:
+                skipped_reasons["shared target has tied newest sources"] += len(group)
+                continue
+            winner = winners[0]
             for removal in replacements:
                 if removal is winner:
                     continue
@@ -189,7 +167,16 @@ def order_and_deduplicate_replacements(removals: list[dict[str, Any]]) -> list[d
                 str(removal.get("source_path") or ""),
             )
         )
+        if limit is not None:
+            remaining = limit - len(ordered)
+            # Replacements run last so earlier removals can check the original target hash.
+            if winner is not None and len(group) > remaining:
+                group = group[:remaining - 1] + [winner]
+            else:
+                group = group[:remaining]
         ordered.extend(group)
+        if len(ordered) == limit:
+            break
     return ordered
 
 
@@ -269,8 +256,7 @@ def build_cleanup_plan(
         ):
             break
 
-    removals = select_unambiguous_removals(removals, skipped_reasons, max_removals)
-    removals = order_and_deduplicate_replacements(removals)
+    removals = order_and_deduplicate_replacements(removals, skipped_reasons, max_removals)
     for removal in removals:
         source_counts[source_category(removal)] += 1
         target_counts[removal["target_category"]] += 1

@@ -535,11 +535,19 @@ def test_shared_target_tied_newest_sources_are_not_removed():
         with patch.object(cleanup, "load_report", return_value=report), patch.object(
             cleanup, "load_metadata", side_effect=read_metadata,
         ):
-            plan = cleanup.build_cleanup_plan(
-                residual_report=Path("synthetic-report.json"),
-                content_drift_strategy=cleanup.CONTENT_DRIFT_PREFER_NEWER_DOWNLOADED_AT,
-            )
-        assert [r["source_path"] for r in plan["removals"]
-                if r["operation"] == "replace_target_remove_source"] == ["other/c"]
-        assert plan["summary"]["planned_remove_count"] == 3
-        assert plan["summary"]["skipped_reasons"] == {}
+            for strategy in (
+                cleanup.CONTENT_DRIFT_PREFER_NEWER_DOWNLOADED_AT,
+                cleanup.CONTENT_DRIFT_PREFER_NEWER_OR_KEEP_TARGET,
+            ):
+                for limit in (None, 1, 2):
+                    plan = cleanup.build_cleanup_plan(
+                        residual_report=Path("synthetic-report.json"),
+                        content_drift_strategy=strategy, limit=limit,
+                    )
+                    # A bounded plan must still select the unique global winner.
+                    replacements = [r for r in plan["removals"]
+                                    if r["operation"] == "replace_target_remove_source"]
+                    assert [r["source_path"] for r in replacements] == ["other/c"]
+                    assert plan["removals"][-1] == replacements[0]
+                    assert plan["summary"]["planned_remove_count"] == (limit or 3)
+                    assert plan["summary"]["skipped_reasons"] == {}
