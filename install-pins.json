@@ -4740,7 +4740,7 @@
    "repo": "n2g7/agent-skills",
    "branch": "main",
    "digest": "sha256:509b6c7ae02699d6e785b9ad633c9926bf8da43825505f0b623598c6d1534c79",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "537817b9683dcdaaf452b0b0b2c67059ffe7c078"
   },
   "4qrrtvx4smmy2kp2rncov_w-hppymrz4htm7ujxu1du": {
@@ -5429,7 +5429,7 @@
    "repo": "n2g7/agent-skills",
    "branch": "main",
    "digest": "sha256:fe47853dac048ae649fda8c3d9e2a7f2db8da041431eee1f4ca8bf136931c7da",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "537817b9683dcdaaf452b0b0b2c67059ffe7c078"
   },
   "5idzendlg8-wyu-qbvlcq1rppuxeyd5ovs6bbwsmlcc": {
@@ -6358,7 +6358,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:4d5fffaab8d8136c961ca26066b5b39f7cb5ea9b10fb61903462fa0edd08bb5a",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "6nyufg29vm1cxiqmtwa33o9xhwauafpk_zzsccofb-e": {
    "status": "pinned",
@@ -7587,7 +7587,7 @@
    "repo": "n2g7/agent-skills",
    "branch": "main",
    "digest": "sha256:37fefcc3082ec2f8525b625e53ee2513389f0539ef7c577e1c7f56f620ae5fdd",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "537817b9683dcdaaf452b0b0b2c67059ffe7c078",
    "name": "aws-iam",
    "description": "Manage IAM users, roles, and policies. Implement least-privilege access and security best practices. Use when configuring AWS identity and access management."
@@ -8854,7 +8854,7 @@
    "repo": "lucasmateuslid/ktagmanagement",
    "branch": "master",
    "digest": "sha256:2185e88065c00f69fab63e8e9680a97be51c1e7bcfc260b0631c5418666fcba8",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "bb09c0a0cc5142f14518ee861e4279c9d5e7fa4a",
    "name": "openspec-explore",
    "description": "Enter explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirements. Use when the user wants to think through something before or during a change."
@@ -10417,7 +10417,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:b69fdd300045a3e68b4886c5c5c714f904c9277ac40b2da371bf9e156fd9fa88",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "acjsooeupnteny6c0usz5o2nuekqrjfo3wzppdlmpk4": {
    "status": "pinned",
@@ -11249,7 +11249,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:09a35b811406e00e69b41b1ea86bf2b9d0ac9c0a7abc88f3832a7747717cc3c3",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "as3k86ohtws3olaq6wcwqfyne-lqh8beis_no2xbne0": {
    "status": "pinned",
@@ -12440,7 +12440,7 @@
    "repo": "qasimrazamalik-coder/qasim-skills",
    "branch": "main",
    "digest": "sha256:b0c220185d88c61f7770eb127d8facf86c86d2dd1fd82b86e15a4965a0137265",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "9188c115305a324e299fd01db44fddbc94c8d69a"
   },
   "bicfaxjp_c9bdmsqortoonidyyz5wwvrchev6pwvfe8": {
@@ -13399,7 +13399,7 @@
    "repo": "shivamchopra7/claude-skill-directory",
    "branch": "main",
    "digest": "sha256:1406643c8c4801bff5f0dd81c4f252d95e4712b5d42133ddcacba5c13b6dba54",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "c5-j9girnjcv4larisnp2yotfvidxh9obr_i9zzkaro": {
    "status": "bundled_files",
@@ -14327,7 +14327,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:887d5e3467a682da9b166e5293007f8bbbc299f8a6718ae00f26161b7d062b04",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "ct_9e5ccys2m18efr1fwfllar0dmc7qilwdo0zx2th8": {
    "status": "upstream_changed",
@@ -14744,7 +14744,7 @@
    "repo": "SDF-01/GloriousAgentSkills",
    "branch": "main",
    "digest": "sha256:f33ea8698049050be589c50c532e06adeab52fbeacff81eafb909f230a38745b",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "ab521bccf1b28d40499cbaebaa941724f1cacff9"
   },
   "d-gigintrowghpmwlfpbn88eas_xxzw7krt1gmbmtim": {
@@ -15218,7 +15218,7 @@
    "repo": "lingxling/awesome-skills-cn",
    "branch": "main",
    "digest": "sha256:605bddddc5326b7a60abcf73620b4a79bab607f956a4c05590254c2ef1c3a35a",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "dd5za07m72kdfuktqfyrxgomtnxewuqlx4qvq2wpft4": {
    "status": "bundled_files",
@@ -15244,7 +15244,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:1582b0d49e48bdf937b2f555098484e0979cdfa285c6cc9fa329ba8e416d347a",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "ddo09vpohtvhn35wevnwwhbg_6trv6bgag_mfevwlje": {
    "status": "upstream_changed",
@@ -15306,7 +15306,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:e52e9d0908086fd52706499a0ccf0dbdd2951b2fa97eaa24d1271d15113ab2c5",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "derxkjsghpxuefhwch_q7i3263kpvqqgjwj9jdoxh2q": {
    "status": "upstream_changed",
@@ -15429,7 +15429,7 @@
    "repo": "n2g7/agent-skills",
    "branch": "main",
    "digest": "sha256:bb7c627fd55ed74d8947e20bbf6eb936f79e4265040d75ad1a1c49a68f4d73eb",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "537817b9683dcdaaf452b0b0b2c67059ffe7c078"
   },
   "dhatzydzto8rgkmhw66mgkgirnwgtzle5g9silnauuu": {
@@ -15497,7 +15497,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:8c961ecf662838e3ff287570d343db8b1587ca7a6d565ec53eeab13f89407b29",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "dj7qsyqht0eecee8qoay1coq6fjsdaflw6z9viv5dbm": {
    "status": "pinned",
@@ -15695,7 +15695,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:8a3953f315f09d091c62aa178ac8578bd3a4db29cf6711498b540b14505ade48",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "dmkuu3frffrtwqd-mht-o94nqdmamwbttmyhrzgfcxs": {
    "status": "bundled_files",
@@ -16176,7 +16176,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:ca52cda72a9c49d60c4a3c2dbfa6c64c87e62562857b598599cc496b30116fd1",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "dvpq2gas5blc2yhupm0r7vjx9ly5pprqwsbdl9flncu": {
    "status": "pinned",
@@ -18081,7 +18081,7 @@
    "repo": "sant1jmnz/claude-code-kit",
    "branch": "main",
    "digest": "sha256:141d20bef467038dfa6e9ea6bec1d25d6a2c7e5e79f5db603f8da3495b0140cb",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "2e2eb50d04c1f6b94c5d5a9a54bf18994688cc91"
   },
   "f-cqwhekr6h-gv7qpzepcsyvfrjcfvjej4rwbaxbx08": {
@@ -20088,7 +20088,7 @@
    "repo": "ReScienceLab/opc-skills",
    "branch": "main",
    "digest": "sha256:1c5e690f473156aea542656272fc97e6459c2b46d68bcd675b254605e0f9bd57",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "g7etftnpqoxrhhcn8-1esk_qdlbnguvh4jo_ft9qvgg": {
    "status": "ambiguous",
@@ -20927,7 +20927,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:925c387c16a3a0752e4670d48ab9bde94f930cd3dd27fe08cefda2e05c0765e9",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "glfht-ecm1fy0g-nsjchdo1sdmscigsilqnjkt03d0y": {
    "status": "pinned",
@@ -21527,7 +21527,7 @@
    "repo": "heygen-com/hyperframes",
    "branch": "main",
    "digest": "sha256:95edff863c75088bb9f603790fb9991e5ef1a2b1887ecff04e499031c7e46655",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "gxhm8c2ohsnhtrmh02anj_dm9h73sd-uu2o3r_pbbsc": {
    "status": "upstream_changed",
@@ -21838,7 +21838,7 @@
    "repo": "lucasmateuslid/ktagmanagement",
    "branch": "master",
    "digest": "sha256:88ad070e30256107d8989c2bf4b0ff9e4ee1c8976dd32829675c88f00618dad6",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "bb09c0a0cc5142f14518ee861e4279c9d5e7fa4a",
    "name": "openspec-propose",
    "description": "Propose a new change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, and tasks ready for implementation."
@@ -22486,7 +22486,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:990f65438b74588f1624234d4f521499609111503a0c06df576d1c3f1a14f1f5",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "hibzpzpqafl_v9m_miejbwbl8uh4mk66u67kvi1ccwi": {
    "status": "tree_truncated",
@@ -22575,7 +22575,7 @@
    "repo": "sickn33/agentic-awesome-skills",
    "branch": "main",
    "digest": "sha256:7eeb32448791809f1081afcbf5725c4ba8b6f993eabbf3591fcdbc433f177fd0",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "hkblspiywhobcrrluyu4s2idlhpgel5hag_erhq14xc": {
    "status": "ambiguous",
@@ -27196,7 +27196,7 @@
    "repo": "qasimrazamalik-coder/qasim-skills",
    "branch": "main",
    "digest": "sha256:57cd16566c2c706186b643644dec2884da89c42f296843364c65a40a4d566ae6",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "9188c115305a324e299fd01db44fddbc94c8d69a"
   },
   "k63ccvbx7e-dgf81cx45x8a0oulghpzv5vq6knr_xsu": {
@@ -30151,7 +30151,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:0f6c9bb4c0a5c4f4627e139b6beb2b1ba0addd7145895196528b8125929e3837",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "lvae1lufv3tyu5iqdj515qzwk6efou0mmfvgymni1k4": {
    "status": "bundled_files",
@@ -30283,7 +30283,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:f8fb7c879411f3942cf7c5cdae011a84af13e26279216782d7c27778d0e76f1f",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "lxrvtbfy4f_nuobrph9tkpdmc-lfsjbj74mdknr8brc": {
    "status": "upstream_changed",
@@ -31593,7 +31593,7 @@
    "repo": "sant1jmnz/claude-code-kit",
    "branch": "main",
    "digest": "sha256:525be802c788109447400c0d02fc2a2e04f3798d534d285ff1239a510b32956b",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "2e2eb50d04c1f6b94c5d5a9a54bf18994688cc91"
   },
   "mqy5yklisuhzeaxwhyh1jm_7bswcbp6axqbrmwvnhkc": {
@@ -33288,7 +33288,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:d6f8322ba9ab47564ff73dc0ee8d8158d78cea4de557e5b0abe5c6921a12fa57",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "nolavgcmxq4z9_9f-g1eyzkvx21jebgfqtrohk3byso": {
    "status": "pinned",
@@ -34849,7 +34849,7 @@
    "repo": "rostyslav-melnychuk-official/meridian-workspace",
    "branch": "main",
    "digest": "sha256:c8179809e950cac132faf29d27ae059e72115148695585552814fed376353ac1",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "154fa13bc6cd325e8ce29e8b99a68193a42e7f0f",
    "name": "openspec-propose",
    "description": "Propose a new OpenSpec change with all artifacts generated in one step. Use when the user wants to quickly describe what they want to build and get a complete proposal with design, specs, and tasks ready for implementation. Also use when the user says \"openspec propose\" or \"opsx propose\"."
@@ -36402,7 +36402,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:e7b6fbb8b55f84903759a4b01462938453d5ccc92318bdbdd637f6704a8726ff",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "pjfl4mjbldckhl14cetr6yvt0e4pgvvjugnuamafhwm": {
    "status": "upstream_changed",
@@ -38627,7 +38627,7 @@
    "repo": "rostyslav-melnychuk-official/meridian-workspace",
    "branch": "main",
    "digest": "sha256:87a5fd0b430b73fb63d2736396f22ca27ac48c032746958d33eb06bcbca88ce3",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "154fa13bc6cd325e8ce29e8b99a68193a42e7f0f",
    "name": "openspec-explore",
    "description": "Enter OpenSpec explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirements in a project that uses OpenSpec. Use when the user wants to think through something before or during an OpenSpec change. Also use when the user says \"openspec explore\" or \"opsx explore\"."
@@ -39485,7 +39485,7 @@
    "repo": "lingxling/awesome-skills-cn",
    "branch": "main",
    "digest": "sha256:659cd96e5799790a19f047b79cd043d8cc9db5a254549bbeb03fa1665a2ab66a",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "rgv3imk6js9asutropemcrl9-yfutjrlkcrsohgi4gy": {
    "status": "ambiguous",
@@ -40820,7 +40820,7 @@
    "repo": "lucasmateuslid/ktagmanagement",
    "branch": "master",
    "digest": "sha256:e111d71216167eea10cec26abe8f6e15d925efeef2fd9925ffa219f55145acce",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "bb09c0a0cc5142f14518ee861e4279c9d5e7fa4a",
    "name": "openspec-archive-change",
    "description": "Archive a completed change in the experimental workflow. Use when the user wants to finalize and archive a change after implementation is complete."
@@ -41200,7 +41200,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:01f351726675bb5ec258ca891bcd03ad6dbb51d4c16fe8e4ed25621ec2f1de04",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "sfnhae6rievuvd7viipdlotnl8fd8h23wr3e2fdgejk": {
    "status": "pinned",
@@ -41827,7 +41827,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:99713e25b4df03ef4c750b248b5d747856364efe5286590abe8814695ac64c46",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "srbihxbbfelvlvugsiv0obvddtnymmng4gxcwdtl6si": {
    "status": "bundled_files",
@@ -43160,7 +43160,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:7ed56bba40ffc9573fa51b33b2424f37fb5f774e9ecb7e76e737797afd0b62ae",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "tmhrnvrevo5qqxleg7xawpxtwsrajrnncjuvdhyu7xu": {
    "status": "upstream_changed",
@@ -43513,7 +43513,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:6a9722e2633ecdb3736e304f56c646258c5e777fd2c15a59c0d2b3ffa91b665a",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "tsbnjgndfhuooznkqgt3yhnd530agi43jab8io52ryu": {
    "status": "ambiguous",
@@ -44899,7 +44899,7 @@
    "repo": "n2g7/agent-skills",
    "branch": "main",
    "digest": "sha256:0e3a230d6ee2de906326e43980e0e10f3854ba76d4572b066c9173a3b4c37601",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "537817b9683dcdaaf452b0b0b2c67059ffe7c078"
   },
   "ujir33u6isonzkhkdlgqjyhxqqucd84elb0jbduzvsw": {
@@ -45519,7 +45519,7 @@
    "repo": "n2g7/agent-skills",
    "branch": "main",
    "digest": "sha256:c780c09c1e0635ac8e7c7fb4a04e3dbf22e73432161bc21331b5916aa6ab65c0",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "537817b9683dcdaaf452b0b0b2c67059ffe7c078"
   },
   "uugrfl_w1ezseilpxywd5ldmrc2etgyeg18mb3pnjli": {
@@ -45785,7 +45785,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:84b4c86e75f082882188bff3591eca78d222c0b337ef421a762e1a36139b66eb",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "uysykph5rux0mbrzbxbxoz_m540jvl2jmngtyvfpkng": {
    "status": "upstream_changed",
@@ -46599,7 +46599,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:e175e4e60605a81778d5548f312b664f474a77e63e1c648bedba59db3bc802b3",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "vj1juryuc-5tlylmipqril08hqoplpddey1d3macajw": {
    "status": "bundled_files",
@@ -47943,7 +47943,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:e277cac2d0c4f544376dcf93384e8c9317af0f249a1defeb00bb1a073aa7ced6",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "w9x4klfes-j3yny9o6_pvo2gaoybemwwphycywgcl9i": {
    "status": "upstream_changed",
@@ -48003,7 +48003,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:a8349043740a8805d4ebfeb3a21f67ec0e9a9733a84f96403ca142c88a312b5d",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "wabk6oayhb_udjlozw3qokjxtkjmit5zwharmq-wveg": {
    "status": "ambiguous",
@@ -48617,7 +48617,7 @@
    "repo": "rostyslav-melnychuk-official/meridian-workspace",
    "branch": "main",
    "digest": "sha256:792a830a5cbd64145c9c3dfd82ff6879d87a8bc2d71dc9246823c193842186b9",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "154fa13bc6cd325e8ce29e8b99a68193a42e7f0f",
    "name": "openspec-update-change",
    "description": "Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another. Use when the user wants to revise a change's plan, fold new decisions into it, or reconcile its artifacts after an edit. Also use when the user says \"openspec update change\" or \"opsx update\". If the user means the openspec update CLI command, which refreshes generated files, run that command instead. Never edits code."
@@ -49728,7 +49728,7 @@
    "repo": "Badhon-00/MDCP",
    "branch": "main",
    "digest": "sha256:07c0f09516dce50c91c3d23c5baca83c35d161e1abe3d8460782aba56e9476fa",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "14ee15e46f9434b8abea6cc7cfacaf135148c665",
    "name": "threejs-react-three-fiber",
    "description": "Building three.js scenes from React with React Three Fiber and drei: renderer setup, the scene graph as JSX, frame-loop, state and loading hooks, pointer events, and adaptive performance, on WebGL or with WebGPU and TSL. Use when writing React components that render three.js."
@@ -51319,7 +51319,7 @@
    "repo": "rostyslav-melnychuk-official/meridian-workspace",
    "branch": "main",
    "digest": "sha256:5c1792e226e0a5ef2c42296d7c549c0379a5ebdd721284f9869968687f7d000b",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "154fa13bc6cd325e8ce29e8b99a68193a42e7f0f",
    "name": "openspec-apply-change",
    "description": "Implement tasks from an OpenSpec change. Use when the user wants to start implementing, continue implementation, or work through tasks. Also use when the user says \"openspec apply\", \"opsx apply\", or \"openspec implement\"."
@@ -52098,7 +52098,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:891bc0a6fbb7aa6cb4164e48e2d20aae56aad7bbd83d20d093ba89a8ed2b48ab",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "ytr2kmkxaq_wxswtqvugltbgi-9rjh2hzummu05dr7s": {
    "status": "ambiguous",
@@ -52812,7 +52812,7 @@
    "repo": "shivamchopra7/claude-skill-directory",
    "branch": "main",
    "digest": "sha256:a32322b200594b6f8edbcb0c2446091c3ae94f9dd6b4f0e444e422033c749e5a",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "zaj5gr9ayu32i0fs0ewmygfo7m3ptyac1w9s4ujxwxg": {
    "status": "pinned",
@@ -53185,7 +53185,7 @@
    "repo": "sant1jmnz/claude-code-kit",
    "branch": "main",
    "digest": "sha256:51fe46f15c212f6d23ce2cd3a512a06426f7a1d6c069a3bddb422466486ff3a2",
-   "checked_at": "2027-01-02T08:04:11+00:00",
+   "checked_at": "2027-01-02T08:13:47+00:00",
    "commit": "2e2eb50d04c1f6b94c5d5a9a54bf18994688cc91",
    "name": "oversized-cursor",
    "description": "House-style oversized macOS cursor technique for HyperFrames launch videos. Load whenever a scene involves cursors or a pointer-led action, when kicking off a UI scene, when igniting a morph/transition/typing run with a click, or when a scene reads as static, dead, or stale and needs a cheap high-yield source of motion to carry the viewer's eye and segment them out of the stale state. Covers cursor size/look (incl. brand-motif cursors), the off-screen entry law, tip-targeting and the click tap, click-ignites-the-next-beat, and exit / cross-scene handoff."
@@ -53933,7 +53933,7 @@
    "repo": "miqui/hermes-skills-backup",
    "branch": "main",
    "digest": "sha256:65a27110487bf296285ac1730a81fd0b5be3451a7a9abac767588be2986e454c",
-   "checked_at": "2027-01-02T08:04:11+00:00"
+   "checked_at": "2027-01-02T08:13:47+00:00"
   },
   "zvv384ivp_jf7camx-zv6daffamhs3drtoikppdxzvu": {
    "status": "ambiguous",
