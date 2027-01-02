@@ -1032,8 +1032,10 @@ jobs:
         run: |
           set -euo pipefail
           find_issue() {
-            gh issue list --state open --limit 100 --json number,title \
-              --jq ".[] | select(.title == \"$1\") | .number" | head -n 1
+            # REST also returns pull requests. Drain every page so lookup failures propagate.
+            gh api "repos/$GH_REPO/issues?state=open&per_page=100" --paginate |
+              jq -r --arg title "$1" '.[] | select(.pull_request == null and .title == $title) | .number' |
+              sed -n '1p'
           }
 
           # The newest bot-written alert on the weekly issue; human replies do not count.
