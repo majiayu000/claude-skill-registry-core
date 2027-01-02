@@ -299,3 +299,9 @@ def test_report_reconciles_category_manifest_count_aliases(tmp_path):
         assert report["category_count"] == reported_count
         assert [issue["code"] for issue in report["issues"]] == issue_codes
         assert all(issue["path"] == manifest for issue in report["issues"])
+
+        output = tmp_path / "report.json"
+        _run_cli(tmp_path, output)
+        published = json.loads(output.read_text(encoding="utf-8"))
+        for key in ("readiness", "category_count", "issues"):
+            assert published[key] == report[key]
