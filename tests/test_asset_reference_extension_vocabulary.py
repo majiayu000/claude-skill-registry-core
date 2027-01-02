@@ -27,6 +27,11 @@ class AssetReferenceExtensionTests(unittest.TestCase):
         for path in (
             "https://example.invalid/scripts/example.cjs",
             "https://example.invalid/src/example.JSX",
+            "HTTPS://example.invalid/?next=scripts/example.PY",
+            "hTtPs://example.invalid/?next=scripts/example.cjs",
+            "scripts/example.cjs.map",
+            "scripts/example.jsx-template",
+            "scripts/example.PY.bak",
             "scripts/example.cjsx",
             "scripts/example.jsxx",
             "scripts/example.json",
